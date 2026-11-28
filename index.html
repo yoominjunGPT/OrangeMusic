@@ -15,7 +15,7 @@ button,input{font:inherit}button{border:0;background:none;color:inherit;cursor:p
 button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px solid #fa243c55;outline-offset:2px}
 svg{width:24px;height:24px;display:block;fill:currentColor}.st{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.stp{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 i[data-ic]{display:flex;font-style:normal}
-.app{max-width:820px;margin:auto;padding:env(safe-area-inset-top) 20px 190px}
+.app{max-width:820px;margin:auto;padding:env(safe-area-inset-top) 20px 210px}
 .screen{display:none}.screen.active{display:block}
 .navbar{position:fixed;z-index:6;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 44px);padding-top:env(safe-area-inset-top);display:grid;place-items:center;background:var(--nav);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-bottom:.5px solid var(--line);font-size:17px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s}.navbar.on{opacity:1}
 .titlebar{display:block;margin-top:0;height:calc(env(safe-area-inset-top) + 0px + 72px)}
@@ -60,21 +60,29 @@ i[data-ic]{display:flex;font-style:normal}
 .detailhero img{width:min(72vw,280px);aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:var(--shadow)}.detailhero h1{font-size:22px;line-height:28px;font-weight:700;margin:16px 0 2px}.detailhero p{margin:0;font-size:22px;line-height:28px;color:var(--red)}.detailhero small{font-size:13px;color:var(--secondary);margin-top:2px}
 .btns{display:flex;gap:12px;width:100%;max-width:420px;margin-top:16px}.btns .primary{flex:1}
 .primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:10px;background:var(--btn);color:var(--red);font-size:17px;font-weight:600}.primary svg{width:16px;height:16px}
-.bottom{--sb:env(safe-area-inset-bottom);--tb:max(4px,calc(var(--sb) - 14px));position:fixed;z-index:5;left:max(0px,calc(50vw - 380px));right:max(0px,calc(50vw - 380px));bottom:0;height:calc(var(--sb) + 150px);pointer-events:none}
-.bottom>*{position:absolute;pointer-events:auto;transition:left .45s cubic-bezier(.32,.72,0,1),right .45s cubic-bezier(.32,.72,0,1),bottom .45s cubic-bezier(.32,.72,0,1),width .45s cubic-bezier(.32,.72,0,1),height .45s cubic-bezier(.32,.72,0,1)}
+.bottom{--sb:env(safe-area-inset-bottom);--bez:cubic-bezier(.3,.12,.1,1);--spring:cubic-bezier(.3,1.9,.5,1);--tb:max(4px,calc(var(--sb) - 14px));position:fixed;z-index:5;left:max(0px,calc(50vw - 380px));right:max(0px,calc(50vw - 380px));bottom:0;height:calc(var(--sb) + 170px);pointer-events:none}
+.bottom>*{position:absolute;pointer-events:auto;transition:left .38s var(--bez),right .38s var(--bez),bottom .38s var(--bez),width .38s var(--bez),height .38s var(--bez)}
 .glass{position:absolute;isolation:isolate;background:linear-gradient(135deg,#ffffff2e,#ffffff08 45%,#ffffff1a);background-color:var(--glass);backdrop-filter:blur(6px) saturate(1.8) brightness(1.06);-webkit-backdrop-filter:blur(6px) saturate(1.8) brightness(1.06);border:1px solid var(--gline);box-shadow:0 10px 32px #0000002e,0 2px 6px #00000014,inset 1.5px 1.5px 1px -.5px var(--ghi),inset -1.5px -1.5px 1px -.5px var(--ghi),inset 0 0 14px 2px #ffffff26,inset 0 -8px 16px -6px var(--gshade)}
 .lg .glass{backdrop-filter:url(#lgGlass);-webkit-backdrop-filter:url(#lgGlass)}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(120% 90% at 20% -20%,#ffffff40,#ffffff00 55%)}
-.mini{left:12px;right:12px;bottom:calc(var(--tb) + 72px);height:56px;display:flex;align-items:center;gap:10px;padding:0 6px 0 8px;border-radius:30px;cursor:pointer}
-.mini img{width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--ph);flex:none}.minitext{min-width:0;flex:1;text-align:left}.minitext b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.minitext small{display:none}
+.mini{left:12px;right:12px;bottom:calc(var(--tb) + 84px);height:56px;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;border-radius:30px;cursor:pointer}
+.mini img{width:34px;height:34px;border-radius:8px;object-fit:cover;background:var(--ph);flex:none}.minitext{min-width:0;flex:1;text-align:left}.minitext b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.minitext small{display:none}
 .minicontrol{display:flex;align-items:center}.minicontrol button{width:42px;height:42px;display:grid;place-items:center}.minicontrol svg{width:24px;height:24px}
-.tabs{left:12px;width:calc(100% - 94px);bottom:var(--tb);height:62px;display:flex;align-items:center;padding:4px;border-radius:34px;overflow:hidden}
-.tabs button{flex:1 1 0;min-width:0;height:52px;border-radius:28px;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--tabink);font-size:10px;font-weight:500;white-space:nowrap;transition:flex-grow .45s cubic-bezier(.32,.72,0,1),opacity .3s,background .45s,gap .45s cubic-bezier(.32,.72,0,1)}
-.tabs .tl{display:block;height:12px;line-height:12px;overflow:hidden;transition:height .45s cubic-bezier(.32,.72,0,1),opacity .3s}
-.tabs button.active{color:var(--red);background:var(--tabact)}.tabs svg{width:25px;height:25px}
-.searchbtn{right:12px;bottom:var(--tb);width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}.searchbtn.active{color:var(--red)}.searchbtn svg{width:26px;height:26px;stroke-width:2.3}
-.bottom.min .mini{left:82px;right:82px;bottom:calc(var(--tb) + 3px)}
-.bottom.min .tabs{width:62px}.bottom.min .tabs button{gap:0}.bottom.min .tabs .tl{height:0;opacity:0}.bottom.min .tabs button:not(.active){flex-grow:0;opacity:0;pointer-events:none}.bottom.min .tabs button.active{background:transparent}
+.minicontrol button[data-ic=next]{overflow:hidden;transition:width .38s var(--bez),opacity .2s ease}.bottom.min .minicontrol button[data-ic=next]{width:0;opacity:0;pointer-events:none}
+.tabs{left:12px;width:calc(100% - 106px);bottom:var(--tb);height:74px;display:flex;align-items:center;padding:4px;border-radius:37px;overflow:hidden;transition:left .38s var(--bez),right .38s var(--bez),width .38s var(--bez),bottom .55s var(--spring),height .55s var(--spring)}
+.tabs button{flex:1 1 0;min-width:0;height:66px;border-radius:34px;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--tabink);font-size:11px;font-weight:500;white-space:nowrap;transition:flex-grow .38s var(--bez),opacity .3s,background .38s}
+.tabs button>i{will-change:transform;transition:transform .38s var(--bez)}
+.tabs .tl{display:block;height:13px;line-height:13px;will-change:opacity,transform;transition:opacity .22s ease,transform .38s var(--bez)}
+.tabs button.active{color:var(--red);background:var(--tabact)}.tabs svg{width:32px;height:32px}
+.searchbtn{right:12px;bottom:var(--tb);width:74px;height:74px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:left .38s var(--bez),right .38s var(--bez),width .55s var(--spring),height .55s var(--spring),bottom .55s var(--spring)}.searchbtn.active{color:var(--red)}.searchbtn svg{width:32px;height:32px;stroke-width:2.3}
+.bottom.min .mini{left:76px;right:76px;bottom:calc(var(--tb) + 9px)}.bottom.min .searchbtn{width:56px;height:56px;bottom:calc(var(--tb) + 9px)}
+.bottom.min .tabs{width:56px;height:56px;bottom:calc(var(--tb) + 9px)}.bottom.min .tabs button>i{transform:translate3d(0,7.5px,0)}.bottom.min .tabs .tl{opacity:0;transform:translate3d(0,4px,0)}.bottom.min .tabs button:not(.active){flex-grow:0;opacity:0;pointer-events:none}.bottom.min .tabs button.active{background:transparent}
+.mq-host{overflow:hidden!important;text-overflow:clip!important;white-space:nowrap}
+.mq-host.over{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.mq{display:inline-block;white-space:nowrap}
+.mq-host.over .mq{padding-right:26px;animation:mqslide var(--mt,8s) cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes mqslide{0%,18%{transform:translate3d(0,0,0)}82%,100%{transform:translate3d(var(--md,0),0,0)}}
+@media(prefers-reduced-motion:reduce){.mq-host.over .mq{animation:none}}
 .now{position:fixed;z-index:20;inset:0;background:#4a4a50;color:#fff;overflow:hidden;visibility:hidden;transform:translateY(100%);border-radius:44px 44px 0 0;transition:transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
 .now.show{visibility:visible;transform:none;border-radius:0;transition:transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s cubic-bezier(.32,.72,0,1),visibility 0s}
 .now:before{content:"";position:absolute;inset:-60px;background:var(--art,none) center/cover;filter:blur(70px) saturate(1.7) brightness(.72)}
@@ -97,7 +105,8 @@ i[data-ic]{display:flex;font-style:normal}
 .pill{padding:8px 14px;border-radius:20px;background:#ffffff33;font-size:13px;font-weight:600}
 .lyricline{font-size:clamp(28px,7vw,38px);line-height:1.22;font-weight:700;color:#ffffff59;padding:12px 0;transition:color .2s;cursor:pointer}.lyricline.active{color:#fff}.lyricnone{text-align:center;padding:50px 15px;color:#ffffffa6}
 .toast{position:fixed;z-index:50;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:11px 16px;background:#252529;color:#fff;border-radius:30px;font-size:13px;display:none;max-width:90vw;text-align:center}.toast.show{display:block}
-.modal{position:fixed;inset:0;z-index:30;background:#0006;display:none;place-items:center;padding:20px}.modal.show{display:grid}.modal.sheet{place-items:end center;padding:0}
+.modal{position:fixed;inset:0;z-index:30;background:#0006;display:grid;place-items:center;padding:20px;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}.modal.show{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .3s ease,visibility 0s}.modal.sheet{place-items:end center;padding:0}
+.modalbox{transform:translateY(14px) scale(.95);transition:transform .45s cubic-bezier(.32,.72,0,1)}.modal.show .modalbox{transform:none}.modal.sheet .modalbox{transform:translateY(100%)}.modal.sheet.show .modalbox{transform:none}
 .modalbox{background:var(--bg2);width:min(420px,100%);padding:22px;border-radius:16px;box-shadow:var(--shadow);max-height:85vh;overflow:auto}.modalbox h2{margin:0 0 8px}.modalbox p{font-size:13px;color:var(--secondary);line-height:1.5}
 .sheet .modalbox{width:min(640px,100%);min-height:45vh;border-radius:14px 14px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom))}
 .sheethead{display:flex;align-items:center;gap:18px}.sheethead h2{flex:1;margin:0}.sheethead button svg{width:22px;height:22px}
@@ -182,7 +191,7 @@ i[data-ic]{display:flex;font-style:normal}
  </div>
 </div></div>
 
-<div class="modal" id="settingsModal"><div class="modalbox"><h2>Spotify 연결</h2><p>Spotify Developer Dashboard에서 앱을 만들고 Client ID와 현재 사이트 주소를 Redirect URI에 등록하세요. Client Secret은 입력하지 마세요. 로컬 실행 시 localhost 대신 http://127.0.0.1:포트 주소를 사용하세요.</p><div class="field"><label>CLIENT ID</label><input id="clientId" placeholder="Spotify Client ID"></div><div class="field"><label>REDIRECT URI</label><input id="redirectUri"></div><div class="modalactions"><button class="subtle" onclick="closeSettings()">취소</button><button class="primary" onclick="saveSettings()">저장</button><button class="primary" onclick="connectSpotify()">Spotify 연결</button></div></div></div>
+<div class="modal" id="settingsModal"><div class="modalbox"><h2>Spotify 연결</h2><div class="field"><label>CLIENT ID</label><input id="clientId" placeholder="Spotify Client ID"></div><div class="modalactions"><button class="subtle" onclick="closeSettings()">취소</button><button class="primary" onclick="saveSettings()">저장</button><button class="primary" onclick="connectSpotify()">Spotify 연결</button></div></div></div>
 <div class="modal sheet" id="queueModal"><div class="modalbox"><div class="sheethead"><h2>재생 대기열</h2><button data-ic="shuffle" onclick="toggleShuffle()" aria-label="셔플"></button><button data-ic="repeat" onclick="cycleRepeat()" aria-label="반복"></button><button class="subtle" onclick="closeModal('queueModal')">완료</button></div><div id="queueContent"></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -190,17 +199,17 @@ i[data-ic]{display:flex;font-style:normal}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function defaultRedirect(){let o=location.origin;if(location.hostname==='localhost')o=o.replace('localhost','127.0.0.1');return o+location.pathname}
 let token=localStorage.getItem('om_token')||'',expires=+(localStorage.getItem('om_exp')||0);
-let clientId=localStorage.getItem('om_client')||'',redirectUri=localStorage.getItem('om_redirect')||defaultRedirect();
+let clientId=localStorage.getItem('om_client')||'',redirectUri=defaultRedirect();
 let current=null,isPlaying=false,devices=[],recent=[],libraryCache={},lyrics=[],activeLyric=-1,lyricsTimer=null,lastLyricKey='',activeScreen='home';
 const scopes='user-read-private user-read-email user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read user-follow-read playlist-read-private playlist-read-collaborative';
 function toast(s){let e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.classList.remove('show'),2600)}
-function showSettings(){$('#clientId').value=clientId;$('#redirectUri').value=redirectUri;$('#settingsModal').classList.add('show')}
+function showSettings(){$('#clientId').value=clientId;$('#settingsModal').classList.add('show')}
 function closeSettings(){$('#settingsModal').classList.remove('show')}
 function closeModal(id){$('#'+id).classList.remove('show')}
-function saveSettings(){clientId=$('#clientId').value.trim();redirectUri=$('#redirectUri').value.trim()||defaultRedirect();localStorage.setItem('om_client',clientId);localStorage.setItem('om_redirect',redirectUri);closeSettings();toast('설정을 저장했어요')}
+function saveSettings(){clientId=$('#clientId').value.trim();redirectUri=defaultRedirect();localStorage.setItem('om_client',clientId);closeSettings();toast('설정을 저장했어요')}
 function rand(n=64){let a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[x%62]).join('')}
 async function challenge(v){let d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-async function connectSpotify(){if(!clientId){showSettings();toast('Client ID를 먼저 입력하세요');return}let v=rand();localStorage.setItem('om_verifier',v);let c=await challenge(v),state=rand(24);localStorage.setItem('om_state',state);let u=new URL('https://accounts.spotify.com/authorize');u.search=new URLSearchParams({client_id:clientId,response_type:'code',redirect_uri:redirectUri,code_challenge_method:'S256',code_challenge:c,state,scope:scopes});location.href=u}
+async function connectSpotify(){let ci=$('#clientId').value.trim();redirectUri=defaultRedirect();if(ci){clientId=ci;localStorage.setItem('om_client',ci)}if(!clientId){showSettings();toast('Client ID를 먼저 입력하세요');return}let v=rand();localStorage.setItem('om_verifier',v);let c=await challenge(v),state=rand(24);localStorage.setItem('om_state',state);let u=new URL('https://accounts.spotify.com/authorize');u.search=new URLSearchParams({client_id:clientId,response_type:'code',redirect_uri:redirectUri,code_challenge_method:'S256',code_challenge:c,state,scope:scopes});location.href=u}
 async function refreshToken(){let rt=localStorage.getItem('om_refresh');if(!rt||!clientId)return false;try{let r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,grant_type:'refresh_token',refresh_token:rt})});let j=await r.json();if(!r.ok)return false;token=j.access_token;expires=Date.now()+j.expires_in*1000;localStorage.setItem('om_token',token);localStorage.setItem('om_exp',expires);if(j.refresh_token)localStorage.setItem('om_refresh',j.refresh_token);return true}catch(e){return false}}
 async function api(path,method='GET',body){if(token&&Date.now()>expires-30000)await refreshToken();if(!token||Date.now()>expires)throw Error('Spotify 로그인이 필요해요.');let r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(r.status===204)return null;let j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error?.message||'Spotify API 오류 '+r.status);return j}
 async function callback(){let q=new URLSearchParams(location.search),code=q.get('code');if(q.get('error')){toast('Spotify 로그인이 취소됐어요');history.replaceState({},'',redirectUri);return}if(!code)return;if(q.get('state')!==localStorage.getItem('om_state')){toast('보안 확인에 실패했어요');return}try{let r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,grant_type:'authorization_code',code,redirect_uri:redirectUri,code_verifier:localStorage.getItem('om_verifier')})});let j=await r.json();if(!r.ok)throw Error(j.error_description||'토큰 발급 실패');token=j.access_token;expires=Date.now()+j.expires_in*1000;localStorage.setItem('om_token',token);localStorage.setItem('om_exp',expires);if(j.refresh_token)localStorage.setItem('om_refresh',j.refresh_token);history.replaceState({},'',redirectUri);toast('Spotify에 연결됐어요');await init()}
@@ -306,11 +315,21 @@ n.addEventListener('touchend',()=>{if(!drag)return;drag=false;n.style.transition
 addEventListener('keydown',e=>{if(e.key==='Escape')closeNow()})})();
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 if(navigator.userAgentData?.brands?.some(b=>/Chromium/.test(b.brand))&&!/Mobile.*Safari.*Version/.test(navigator.userAgent))document.documentElement.classList.add('lg');
-addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+let bFlip=false,wheelLock=false,wheelT=0,touchY=0,touchDone=false;
+const atBot=()=>scrollY>80&&innerHeight+scrollY>=document.documentElement.scrollHeight-24;
+function flipBottom(){let b=$('#bottom');b.classList.toggle('min');bFlip=!b.classList.contains('min')}
+addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();return}if(e.deltaY>0&&atBot()){if(!wheelLock)flipBottom();wheelLock=true;clearTimeout(wheelT);wheelT=setTimeout(()=>wheelLock=false,350)}},{passive:false});
+addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;touchDone=false},{passive:true});
+addEventListener('touchmove',e=>{if(touchDone||!atBot())return;if(touchY-e.touches[0].clientY>24){touchDone=true;flipBottom()}},{passive:true});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','=','-','_','0'].includes(e.key))e.preventDefault()});
 addEventListener('scroll',()=>{if(scrollX)scrollTo(0,scrollY)},{passive:true});
-let lastY=0;addEventListener('scroll',()=>{let y=scrollY,d=y-lastY;let tf=Math.max(0,Math.min(1,1-y/70));document.documentElement.style.setProperty('--tf',tf);document.documentElement.classList.toggle('tf0',tf<.05);let atBottom=y>80&&innerHeight+y>=document.documentElement.scrollHeight-24;if(atBottom){$('#bottom').classList.add('min');lastY=y;return}if(Math.abs(d)>8){$('#bottom').classList.toggle('min',d>0&&y>80);lastY=y}else if(y<=80)$('#bottom').classList.remove('min')},{passive:true});
-$('#tabs').addEventListener('click',e=>{if($('#bottom').classList.contains('min')){e.stopPropagation();$('#bottom').classList.remove('min')}},true);
+(()=>{const hosts=['#miniTitle','#nowTitle','#nowArtist'].map(q=>$(q)).filter(Boolean);
+function fit(el){let t=el.textContent;if(!t)return;el.classList.add('mq-host');let sp=el.firstElementChild;if(!sp||!sp.classList.contains('mq')||sp.textContent!==t){el.textContent='';sp=document.createElement('span');sp.className='mq';sp.textContent=t;el.appendChild(sp)}
+el.classList.remove('over');let w=sp.offsetWidth,c=el.clientWidth;if(c>0&&w>c+1){el.classList.add('over');let d=w+26-c;sp.style.setProperty('--md',-d+'px');sp.style.setProperty('--mt',(3+d/28).toFixed(1)+'s')}obs.takeRecords()}
+const obs=new MutationObserver(m=>{let seen=new Set(m.map(x=>x.target.closest?.('.mq-host')||x.target));seen.forEach(el=>{if(hosts.includes(el))fit(el)})});
+hosts.forEach(el=>{obs.observe(el,{childList:true,characterData:true,subtree:true});fit(el);new ResizeObserver(()=>{let sp=el.firstElementChild;if(sp&&sp.classList.contains('mq')){el.classList.remove('over');let w=sp.offsetWidth,c=el.clientWidth;if(c>0&&w>c+1){el.classList.add('over');let d=w+26-c;sp.style.setProperty('--md',-d+'px');sp.style.setProperty('--mt',(3+d/28).toFixed(1)+'s')}}}).observe(el)})})();
+let lastY=0;addEventListener('scroll',()=>{let y=scrollY,d=y-lastY;let tf=Math.max(0,Math.min(1,1-y/70));document.documentElement.style.setProperty('--tf',tf);document.documentElement.classList.toggle('tf0',tf<.05);let atBottom=y>80&&innerHeight+y>=document.documentElement.scrollHeight-24;if(atBottom){if(!bFlip)$('#bottom').classList.add('min');lastY=y;return}bFlip=false;if(Math.abs(d)>8){$('#bottom').classList.toggle('min',d>0&&y>80);lastY=y}else if(y<=80)$('#bottom').classList.remove('min')},{passive:true});
+$('#tabs').addEventListener('click',e=>{if($('#bottom').classList.contains('min')){e.stopPropagation();$('#bottom').classList.remove('min');if(atBot())bFlip=true}},true);
 setInterval(async()=>{if(token&&Date.now()>expires-30000)await refreshToken();if(token&&Date.now()<expires)refreshPlayback()},1000);
 (async()=>{if(location.protocol==='file:')toast('Spotify 로그인은 HTTPS 또는 localhost에서 실행해야 합니다.');await callback();if(token&&Date.now()>expires-30000)await refreshToken();if(token&&Date.now()<expires)await init();else if(token){token='';localStorage.removeItem('om_token')}})();
 </script>
