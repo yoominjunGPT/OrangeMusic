@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Orange Music</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--bg2:#fff;--ink:#000;--secondary:#8a8a8e;--line:#0000001f;--red:#fa243c;--fill:#7676801f;--shadow:0 8px 28px #0000001f;--ph:var(--ph);--ring:#0000001a;--nav:#ffffffd1;--chev:#c4c4c6;--btn:#f2f2f7;--glass:#ececf29e;--gline:#ffffffb3;--ghi:#ffffffcc;--tabink:#4a4a4f;--tabact:#ffffff8c}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--bg2:#1c1c1e;--ink:#fff;--secondary:#98989f;--line:#ffffff26;--red:#ff375f;--fill:#7676803d;--shadow:0 8px 28px #0000008c;--ph:#2c2c2e;--ring:#ffffff1f;--nav:#000000cc;--chev:#636366;--btn:#2c2c2e;--glass:#2c2c2e9e;--gline:#ffffff2e;--ghi:#ffffff29;--tabink:#c7c7cc;--tabact:#ffffff24}img[src*="placehold.co"]{filter:brightness(.6)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}button{border:0;background:none;color:inherit;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px solid #fa243c55;outline-offset:2px}
+svg{width:24px;height:24px;display:block;fill:currentColor}.st{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.stp{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+i[data-ic]{display:flex;font-style:normal}
+.app{max-width:820px;margin:auto;padding:env(safe-area-inset-top) 20px 190px}
+.screen{display:none}.screen.active{display:block}
+.navbar{position:fixed;z-index:6;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 44px);padding-top:env(safe-area-inset-top);display:grid;place-items:center;background:var(--nav);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-bottom:.5px solid var(--line);font-size:17px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s}.navbar.on{opacity:1}
+.titlebar{display:flex;align-items:center;justify-content:space-between;margin-top:44px;height:48px}
+.titlebar h1{font-size:34px;line-height:41px;font-weight:700;margin:0;letter-spacing:.01em}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--ph);color:#8a8a8e;display:grid;place-items:center;font-size:16px;font-weight:600}.avatar svg{width:22px;height:22px}.avatar.on{background:var(--red);color:#fff}
+.textbtn,.subtle{color:var(--red);font-size:17px}
+.heading{display:flex;align-items:center;gap:6px;margin:24px 0 12px}.heading h2{font-size:22px;line-height:28px;margin:0;font-weight:700}
+.heading.sep{border-top:.5px solid var(--line);padding-top:16px;margin-top:22px}.heading.link{cursor:pointer}
+.chev{width:8px;height:8px;border:solid var(--chev);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none;margin-right:2px;border-radius:1px}
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:158px;gap:14px;overflow-x:auto;margin:0 -20px;padding:2px 20px 6px;scroll-snap-type:x proximity;scroll-padding:0 20px;scrollbar-width:none}.shelf::-webkit-scrollbar{display:none}
+.shelf.picks{grid-auto-columns:min(300px,80vw);gap:16px;margin-top:6px}
+.pick{min-width:0;cursor:pointer;scroll-snap-align:start}.pick small{display:block;font-size:12px;font-weight:600;color:var(--secondary);margin-bottom:2px}
+.pick b,.pick span{display:block;font-size:20px;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pick b{font-weight:400}.pick span{color:var(--secondary);margin-bottom:10px}.pick .art{border-radius:10px}
+.album{min-width:0;cursor:pointer;scroll-snap-align:start}
+.art,.tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--ph);box-shadow:0 0 0 .5px var(--ring);display:block}.art.artist,.tile img.artist{border-radius:50%}
+.album b,.tile b{display:block;font-size:14px;font-weight:400;line-height:18px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.album small,.tile small{display:block;font-size:14px;line-height:18px;color:var(--secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.album.artist{text-align:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}.tile{min-width:0;cursor:pointer}
+.list{margin:0 -20px}.song{display:grid;grid-template-columns:48px minmax(0,1fr) 32px;gap:12px;align-items:center;padding:6px 20px;min-height:60px;position:relative}
+.song:after{content:"";position:absolute;left:80px;right:0;bottom:0;border-bottom:.5px solid var(--line)}.song:last-child:after{display:none}
+.songart{width:48px;height:48px;border-radius:6px;object-fit:cover;background:var(--ph);box-shadow:0 0 0 .5px var(--ring)}
+.songmeta{min-width:0}.songmeta b,.songmeta small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.songmeta b{font-size:16px;font-weight:400}.songmeta small{font-size:14px;color:var(--secondary);margin-top:2px}
+.songaction{font-size:15px;line-height:1;letter-spacing:1px;color:var(--secondary);height:32px}
+.rows{margin:0 -20px}.row{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 20px;text-align:left;font-size:22px;position:relative}
+.row:after{content:"";position:absolute;left:20px;right:0;bottom:0;border-bottom:.5px solid var(--line)}.row span{flex:1}.row i[data-ic]{color:var(--red)}.row i[data-ic] svg{width:26px;height:26px}
+#radioGrid .row{font-size:17px;min-height:48px}
+.feature{border-radius:12px;padding:20px;min-height:200px;margin-top:6px;background:linear-gradient(140deg,#fa243c,#ff6a7c 60%,#ffb199);color:#fff;display:flex;flex-direction:column;justify-content:flex-end}.feature small{font-size:12px;font-weight:600;opacity:.85}.feature h2{font-size:28px;line-height:33px;margin:4px 0 6px}.feature p{margin:0;font-size:15px;opacity:.9}
+.searchbar{height:36px;background:var(--fill);border-radius:10px;display:flex;align-items:center;gap:6px;padding:0 8px;margin:8px 0 4px;color:var(--secondary)}.searchbar:focus-within{box-shadow:0 0 0 3px #fa243c33}.searchbar svg{width:17px;height:17px}
+.searchbar input{background:transparent;border:0;outline:0;flex:1;min-width:0;font-size:17px;color:var(--ink)}.searchbar input::placeholder{color:var(--secondary)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cat{aspect-ratio:16/10;border-radius:10px;padding:10px 12px;display:flex;align-items:flex-end;color:#fff;font-size:17px;font-weight:700;line-height:20px;text-align:left;box-shadow:inset 0 -40px 40px -20px #0003}
+.empty{padding:40px 20px;text-align:center;color:var(--secondary);font-size:15px;line-height:1.5}.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.back{display:flex;align-items:center;gap:6px;color:var(--red);font-size:17px;height:44px}.back .chev{border-color:var(--red);transform:rotate(-135deg);margin:0 2px 0 6px}
+.detailhero{display:flex;flex-direction:column;align-items:center;text-align:center;margin:6px 0 10px}
+.detailhero img{width:min(72vw,280px);aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:var(--shadow)}.detailhero h1{font-size:22px;line-height:28px;font-weight:700;margin:16px 0 2px}.detailhero p{margin:0;font-size:22px;line-height:28px;color:var(--red)}.detailhero small{font-size:13px;color:var(--secondary);margin-top:2px}
+.btns{display:flex;gap:12px;width:100%;max-width:420px;margin-top:16px}.btns .primary{flex:1}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:10px;background:var(--btn);color:var(--red);font-size:17px;font-weight:600}.primary svg{width:16px;height:16px}
+.bottom{--sb:env(safe-area-inset-bottom);position:fixed;z-index:5;left:max(0px,calc(50vw - 380px));right:max(0px,calc(50vw - 380px));bottom:0;height:calc(var(--sb) + 150px);pointer-events:none}
+.bottom>*{position:absolute;pointer-events:auto;transition:left .45s cubic-bezier(.32,.72,0,1),right .45s cubic-bezier(.32,.72,0,1),bottom .45s cubic-bezier(.32,.72,0,1),width .45s cubic-bezier(.32,.72,0,1),height .45s cubic-bezier(.32,.72,0,1)}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(1.9);-webkit-backdrop-filter:blur(22px) saturate(1.9);border:1px solid var(--gline);box-shadow:0 8px 30px #00000029,inset 0 1px 0 var(--ghi)}
+.mini{left:12px;right:12px;bottom:calc(var(--sb) + 82px);height:56px;display:flex;align-items:center;gap:10px;padding:0 6px 0 8px;border-radius:30px;cursor:pointer}
+.mini img{width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--ph);flex:none}.minitext{min-width:0;flex:1;text-align:left}.minitext b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.minitext small{display:none}
+.minicontrol{display:flex;align-items:center}.minicontrol button{width:42px;height:42px;display:grid;place-items:center}.minicontrol svg{width:24px;height:24px}
+.tabs{left:12px;width:calc(100% - 94px);bottom:calc(var(--sb) + 10px);height:62px;display:flex;align-items:center;padding:4px;border-radius:34px;overflow:hidden}
+.tabs button{flex:1 1 0;min-width:0;height:52px;border-radius:28px;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--tabink);font-size:10px;font-weight:500;white-space:nowrap;transition:flex-grow .45s cubic-bezier(.32,.72,0,1),opacity .25s,background .25s,font-size .25s,gap .25s}
+.tabs button.active{color:var(--red);background:var(--tabact)}.tabs svg{width:25px;height:25px}
+.searchbtn{right:12px;bottom:calc(var(--sb) + 10px);width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}.searchbtn.active{color:var(--red)}.searchbtn svg{width:26px;height:26px;stroke-width:2.3}
+.bottom.min .mini{left:82px;right:82px;bottom:calc(var(--sb) + 13px)}
+.bottom.min .tabs{width:62px}.bottom.min .tabs button{gap:0;font-size:0}.bottom.min .tabs button:not(.active){flex-grow:0;opacity:0;pointer-events:none}.bottom.min .tabs button.active{background:transparent}
+@media(prefers-reduced-motion:reduce){.bottom>*,.tabs button{transition:none}}
+.now{position:fixed;z-index:20;inset:0;background:#4a4a50;color:#fff;overflow:hidden;visibility:hidden;transform:translateY(100%);border-radius:44px 44px 0 0;transition:transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
+.now.show{visibility:visible;transform:none;border-radius:0;transition:transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s cubic-bezier(.32,.72,0,1),visibility 0s}
+.now:before{content:"";position:absolute;inset:-60px;background:var(--art,none) center/cover;filter:blur(70px) saturate(1.7) brightness(.72)}
+.now:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 30%,#0000004d)}
+.nowscroll{position:absolute;inset:0;z-index:1;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 28px calc(18px + env(safe-area-inset-bottom))}
+.nowinner{max-width:540px;margin:auto;min-height:100%;display:flex;flex-direction:column}#nowMusic{flex:1;display:flex;flex-direction:column}
+.grab{display:block;flex:none;width:100px;height:28px;margin:6px auto 0;position:relative}.grab i{position:absolute;left:30px;top:10px;width:40px;height:5px;border-radius:3px;background:#ffffff66}
+.nowart{display:block;width:min(66%,42vh);aspect-ratio:1;object-fit:cover;border-radius:12px;margin:auto;box-shadow:0 16px 40px #0005;background:#666}
+.nowinfo{display:flex;align-items:center;gap:12px;margin-top:8px}.nowinfo>div{min-width:0;flex:1}.nowinfo h2{font-size:20px;line-height:25px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowinfo p{margin:0;font-size:20px;line-height:25px;color:#ffffff99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb{width:32px;height:32px;border-radius:50%;background:#ffffff33;display:grid;place-items:center}.rb svg{width:18px;height:18px}
+.progress{-webkit-appearance:none;appearance:none;display:block;width:100%;height:20px;background:transparent;margin:16px 0 0;--p:0%}
+.progress::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,#ffffffd9 var(--p),#ffffff4d var(--p))}.progress::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:0}
+.progress::-moz-range-track{height:5px;border-radius:3px;background:#ffffff4d}.progress::-moz-range-progress{height:5px;border-radius:3px;background:#ffffffd9}.progress::-moz-range-thumb{width:0;height:0;border:0}
+.times{display:flex;justify-content:space-between;font-size:12px;color:#ffffff99;margin-top:2px}
+.transport{display:flex;align-items:center;justify-content:center;gap:clamp(40px,14vw,72px);margin:12px 0 24px}.transport button{display:grid;place-items:center}.transport svg{width:40px;height:40px}.transport .bigplay svg{width:58px;height:58px}
+.volume{display:flex;align-items:center;gap:12px;color:#ffffffa6}.volume svg{width:16px;height:16px}.volume .progress{margin:0;flex:1}
+.nowextras{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start;margin-top:20px;color:#fff}.nowextras button{display:grid;justify-items:center;gap:6px;min-height:58px;font-size:12px;opacity:.6;max-width:100%}.nowextras button:nth-child(2){opacity:.85}.nowextras svg{width:26px;height:26px}
+.lyrics{display:none;min-height:70vh;padding-bottom:100px}.lyrics.show{display:block}
+.lhead{display:flex;align-items:center;gap:12px;margin:12px 0 18px}.lhead img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:#666}.lhead>div{flex:1;min-width:0}.lhead b,.lhead small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lhead b{font-size:15px}.lhead small{font-size:13px;color:#ffffffa6}
+.pill{padding:8px 14px;border-radius:20px;background:#ffffff33;font-size:13px;font-weight:600}
+.lyricline{font-size:clamp(28px,7vw,38px);line-height:1.22;font-weight:700;color:#ffffff59;padding:12px 0;transition:color .2s;cursor:pointer}.lyricline.active{color:#fff}.lyricnone{text-align:center;padding:50px 15px;color:#ffffffa6}
+.toast{position:fixed;z-index:50;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:11px 16px;background:#252529;color:#fff;border-radius:30px;font-size:13px;display:none;max-width:90vw;text-align:center}.toast.show{display:block}
+.modal{position:fixed;inset:0;z-index:30;background:#0006;display:none;place-items:center;padding:20px}.modal.show{display:grid}.modal.sheet{place-items:end center;padding:0}
+.modalbox{background:var(--bg2);width:min(420px,100%);padding:22px;border-radius:16px;box-shadow:var(--shadow);max-height:85vh;overflow:auto}.modalbox h2{margin:0 0 8px}.modalbox p{font-size:13px;color:var(--secondary);line-height:1.5}
+.sheet .modalbox{width:min(640px,100%);min-height:45vh;border-radius:14px 14px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom))}
+.sheethead{display:flex;align-items:center;gap:18px}.sheethead h2{flex:1;margin:0}.sheethead button svg{width:22px;height:22px}
+.field{display:grid;gap:7px;margin:15px 0}.field label{font-size:12px;color:var(--secondary)}.field input{background:transparent;color:var(--ink);padding:12px;border:1px solid var(--line);border-radius:10px}
+.modalactions{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cats{grid-template-columns:repeat(3,minmax(0,1fr))}.shelf{grid-auto-columns:176px}}
+@media(min-width:820px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="navbar" id="navTitle"></div>
+<main class="app">
+
+<section class="screen active" id="screen-home">
+ <div class="titlebar"><h1>홈</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="shelf picks" id="topPicks"><div class="pick" onclick="showSettings()"><small>Orange Music 추천</small><b>오늘의 음악을 발견하세요.</b><span>지금 듣기 좋은 음악을 만나보세요.</span><div class="art" style="background:linear-gradient(135deg,#fa243c,#ff8a98)"></div></div></div>
+ <div class="heading link sep" role="button" tabindex="0" onclick="go('library')"><h2>최근 재생</h2><i class="chev"></i></div><div class="shelf" id="recentShelf"><div class="empty">Spotify에 연결하면 최근 재생한 음악이 표시돼요.</div></div>
+ <div class="heading link sep" role="button" tabindex="0" onclick="go('new')"><h2>추천 플레이리스트</h2><i class="chev"></i></div><div class="shelf" id="featuredShelf"></div>
+ <div class="heading link sep" role="button" tabindex="0" onclick="go('new')"><h2>새 앨범</h2><i class="chev"></i></div><div class="shelf" id="newShelf"></div>
+</section>
+
+<section class="screen" id="screen-new">
+ <div class="titlebar"><h1>새로운 음악</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="heading"><h2>새 앨범 및 싱글</h2></div><div class="grid" id="newGrid"></div>
+ <div class="heading sep"><h2>추천 플레이리스트</h2></div><div class="grid" id="newPlaylists"></div>
+</section>
+
+<section class="screen" id="screen-radio">
+ <div class="titlebar"><h1>라디오</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="feature"><small>RADIO</small><h2>음악의 흐름을<br>계속 이어가세요.</h2><p>아티스트와 장르를 탐색해 보세요.</p></div>
+ <div class="heading"><h2>장르 및 분위기</h2></div><div class="rows" id="radioGrid"></div>
+</section>
+
+<section class="screen" id="screen-library">
+ <button class="back" id="libBack" hidden onclick="backLib()"><i class="chev"></i>보관함</button>
+ <div class="titlebar" id="libBar"><h1 id="libTitle">보관함</h1><button class="textbtn" onclick="loadLibrary(libKind)">편집</button></div>
+ <div class="rows" id="libMenu">
+  <button class="row" data-lib="playlists"><i data-ic="icpl"></i><span>플레이리스트</span><i class="chev"></i></button>
+  <button class="row" data-lib="artists"><i data-ic="icar"></i><span>아티스트</span><i class="chev"></i></button>
+  <button class="row" data-lib="albums"><i data-ic="ical"></i><span>앨범</span><i class="chev"></i></button>
+  <button class="row" data-lib="songs"><i data-ic="icso"></i><span>노래</span><i class="chev"></i></button>
+ </div>
+ <div class="heading" id="libHead"><h2>최근 추가</h2></div><div id="libraryContent"></div>
+</section>
+
+<section class="screen" id="screen-search">
+ <div class="titlebar"><h1>검색</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="searchbar"><span data-ic="search"></span><input id="searchInput" type="search" enterkeyhint="search" placeholder="아티스트, 노래, 가사 등" onkeydown="if(event.key==='Enter')searchMusic()" oninput="if(!this.value)showBrowse()"></div>
+ <div id="searchContent"></div>
+</section>
+
+<section class="screen" id="screen-detail">
+ <button class="back" onclick="go(prevScreen)"><i class="chev"></i><span id="backLabel">뒤로</span></button>
+ <div id="detailContent"></div>
+</section>
+</main>
+
+<div class="bottom" id="bottom">
+ <div class="mini glass" onclick="openNowPlaying()"><img id="miniArt" src="https://placehold.co/100x100/e3e3e3/555?text=OM" alt=""><div class="minitext"><b id="miniTitle">재생 중이 아님</b><small id="miniArtist"></small></div><div class="minicontrol"><button id="miniPlay" onclick="event.stopPropagation();togglePlayback()" aria-label="재생/일시정지"></button><button data-ic="next" onclick="event.stopPropagation();nextTrack()" aria-label="다음 곡"></button></div></div>
+ <nav class="tabs glass" id="tabs">
+  <button class="active" data-screen="home" onclick="go('home')"><i data-ic="home"></i>홈</button>
+  <button data-screen="new" onclick="go('new')"><i data-ic="new"></i>새로운 음악</button>
+  <button data-screen="radio" onclick="go('radio')"><i data-ic="radio"></i>라디오</button>
+  <button data-screen="library" onclick="go('library')"><i data-ic="library"></i>보관함</button>
+ </nav>
+ <button class="searchbtn glass" data-screen="search" onclick="go('search')" aria-label="검색"><i data-ic="search"></i></button>
+</div>
+
+<div class="now" id="nowPlaying"><div class="nowscroll">
+ <div class="nowinner">
+  <button class="grab" onclick="closeNow()" aria-label="닫기"><i></i></button>
+  <div id="nowMusic">
+   <img class="nowart" id="nowArt" src="https://placehold.co/700x700/e3e3e3/555?text=Orange+Music" alt="">
+   <div class="nowinfo"><div><h2 id="nowTitle">Orange Music</h2><p id="nowArtist">Spotify 연결 대기</p></div><button class="rb" data-ic="dots" onclick="nowMenu()" aria-label="더 보기"></button></div>
+   <input class="progress" id="seek" type="range" min="0" max="1000" value="0" oninput="previewSeek(this.value)" onchange="seekPlayback(this.value)"><div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+   <div class="transport"><button data-ic="prev" onclick="previousTrack()" aria-label="이전 곡"></button><button class="bigplay" id="nowPlay" onclick="togglePlayback()" aria-label="재생/일시정지"></button><button data-ic="next" onclick="nextTrack()" aria-label="다음 곡"></button></div>
+   <div class="volume"><span data-ic="vol0"></span><input class="progress" type="range" min="0" max="100" value="60" style="--p:60%" oninput="this.style.setProperty('--p',this.value+'%')" onchange="setVolume(this.value)" aria-label="볼륨"><span data-ic="vol1"></span></div>
+   <div class="nowextras"><button data-ic="lyrics" onclick="showLyrics()" aria-label="가사"></button><button onclick="showDevice()" aria-label="재생 기기"><i data-ic="airplay"></i><span id="devName"></span></button><button data-ic="queue" onclick="openQueue()" aria-label="재생 대기열"></button></div>
+  </div>
+  <div class="lyrics" id="lyricsPanel"><div class="lhead"><img id="lyArt" src="https://placehold.co/100x100/666/ddd?text=OM" alt=""><div><b id="lyTitle">Orange Music</b><small id="lyArtist"></small></div><button class="pill" onclick="hideLyrics()">가사 닫기</button></div><div id="lyricsLines"><div class="lyricnone">가사를 불러오는 중…</div></div></div>
+ </div>
+</div></div>
+
+<div class="modal" id="settingsModal"><div class="modalbox"><h2>Spotify 연결</h2><p>Spotify Developer Dashboard에서 앱을 만들고 Client ID와 현재 사이트 주소를 Redirect URI에 등록하세요. Client Secret은 입력하지 마세요.</p><div class="field"><label>CLIENT ID</label><input id="clientId" placeholder="Spotify Client ID"></div><div class="field"><label>REDIRECT URI</label><input id="redirectUri"></div><div class="modalactions"><button class="subtle" onclick="closeSettings()">취소</button><button class="primary" onclick="saveSettings()">저장</button><button class="primary" onclick="connectSpotify()">Spotify 연결</button></div></div></div>
+<div class="modal sheet" id="queueModal"><div class="modalbox"><div class="sheethead"><h2>재생 대기열</h2><button data-ic="shuffle" onclick="toggleShuffle()" aria-label="셔플"></button><button data-ic="repeat" onclick="cycleRepeat()" aria-label="반복"></button><button class="subtle" onclick="closeModal('queueModal')">완료</button></div><div id="queueContent"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let token=localStorage.getItem('om_token')||'',expires=+(localStorage.getItem('om_exp')||0);
+let clientId=localStorage.getItem('om_client')||'',redirectUri=localStorage.getItem('om_redirect')||location.origin+location.pathname;
+let current=null,isPlaying=false,devices=[],recent=[],libraryCache={},lyrics=[],activeLyric=-1,lyricsTimer=null,lastLyricKey='',activeScreen='home';
+const scopes='user-read-private user-read-email user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read user-follow-read playlist-read-private playlist-read-collaborative';
+function toast(s){let e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>e.classList.remove('show'),2600)}
+function showSettings(){$('#clientId').value=clientId;$('#redirectUri').value=redirectUri;$('#settingsModal').classList.add('show')}
+function closeSettings(){$('#settingsModal').classList.remove('show')}
+function closeModal(id){$('#'+id).classList.remove('show')}
+function saveSettings(){clientId=$('#clientId').value.trim();redirectUri=$('#redirectUri').value.trim()||location.origin+location.pathname;localStorage.setItem('om_client',clientId);localStorage.setItem('om_redirect',redirectUri);closeSettings();toast('설정을 저장했어요')}
+function rand(n=64){let a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[x%62]).join('')}
+async function challenge(v){let d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function connectSpotify(){if(!clientId){showSettings();toast('Client ID를 먼저 입력하세요');return}let v=rand();localStorage.setItem('om_verifier',v);let c=await challenge(v),state=rand(24);localStorage.setItem('om_state',state);let u=new URL('https://accounts.spotify.com/authorize');u.search=new URLSearchParams({client_id:clientId,response_type:'code',redirect_uri:redirectUri,scope,code_challenge_method:'S256',code_challenge:c,state});location.href=u}
+async function api(path,method='GET',body){if(!token||Date.now()>expires)throw Error('Spotify 로그인이 필요해요.');let r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(r.status===204)return null;let j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error?.message||'Spotify API 오류 '+r.status);return j}
+async function callback(){let q=new URLSearchParams(location.search),code=q.get('code');if(q.get('error')){toast('Spotify 로그인이 취소됐어요');history.replaceState({},'',redirectUri);return}if(!code)return;if(q.get('state')!==localStorage.getItem('om_state')){toast('보안 확인에 실패했어요');return}try{let r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,grant_type:'authorization_code',code,redirect_uri:redirectUri,code_verifier:localStorage.getItem('om_verifier')})});let j=await r.json();if(!r.ok)throw Error(j.error_description||'토큰 발급 실패');token=j.access_token;expires=Date.now()+j.expires_in*1000;localStorage.setItem('om_token',token);localStorage.setItem('om_exp',expires);history.replaceState({},'',redirectUri);toast('Spotify에 연결됐어요');await init()}
+catch(e){toast(e.message)}}
+function art(x){return x?.album?.images?.[0]?.url||x?.images?.[0]?.url||'https://placehold.co/500x500/e2e2e5/777?text=Music'}
+function artistNames(x){return (x?.artists||[]).map(a=>a.name).join(', ')}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tile(x,type='album'){let image=art(x),subtitle=type==='artist'?'아티스트':type==='playlist'?(x.owner?.display_name||'플레이리스트'):artistNames(x);return `<div class="tile" onclick="openDetail('${type}','${x.id}')"><img class="${type}" src="${image}" alt=""><b>${esc(x.name)}</b><small>${esc(subtitle)}</small></div>`}
+function shelf(x,type='album'){return `<div class="album ${type}" onclick="openDetail('${type}','${x.id}')"><img class="art ${type}" src="${art(x)}" alt=""><b>${esc(x.name)}</b><small>${esc(type==='playlist'?(x.owner?.display_name||'플레이리스트'):artistNames(x))}</small></div>`}
+function song(x){let t=x.track||x;return `<div class="song"><img class="songart" src="${art(t)}" onclick="playTrack('${t.uri}')"><div class="songmeta" onclick="playTrack('${t.uri}')"><b>${esc(t.name)}</b><small>${esc(artistNames(t))}${t.album?.name?' · '+esc(t.album.name):''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify||'')}')">•••</button></div>`}
+async function init(){try{let me=await api('/me');$$('.avatar').forEach(b=>{b.textContent=(me.display_name||'♪').trim().charAt(0).toUpperCase();b.classList.add('on')});await Promise.all([loadHome(),loadLibrary(),loadRadio()]);await loadDevices();await refreshPlayback()}catch(e){toast(e.message)}}
+async function loadHome(){try{
+ let [r,p,n]=await Promise.all([api('/me/player/recently-played?limit=12'),api('/browse/featured-playlists?limit=12&market=KR'),api('/browse/new-releases?limit=12&market=KR')]);
+ recent=(r.items||[]).map(x=>x.track);$('#recentShelf').innerHTML=recent.length?recent.filter(x=>x?.album).slice(0,10).map(x=>shelf(x.album,'album')).join(''):'<div class="empty">최근 재생한 음악이 없어요.</div>';
+ let ps=p.playlists?.items||[];$('#featuredShelf').innerHTML=ps.map(x=>shelf(x,'playlist')).join('')||'<div class="empty">추천 플레이리스트를 불러올 수 없어요.</div>';
+ let ns=n.albums?.items||[];$('#newShelf').innerHTML=ns.slice(0,10).map(x=>shelf(x,'album')).join('');$('#newGrid').innerHTML=ns.map(x=>tile(x,'album')).join('');
+ if(ns.length)$('#topPicks').innerHTML=ns.slice(0,5).map(x=>`<div class="pick" onclick="openDetail('album','${x.id}')"><small>새로운 릴리스</small><b>${esc(x.name)}</b><span>${esc(artistNames(x))}</span><img class="art" src="${art(x)}" alt=""></div>`).join('');
+ $('#newPlaylists').innerHTML=ps.map(x=>tile(x,'playlist')).join('');
+ }catch(e){console.warn(e);}}
+async function loadRadio(){try{let r=await api('/browse/categories?limit=30&country=KR');let it=r.categories?.items||[];if(it.length){cats=it.map(x=>({name:x.name,id:x.id}));renderCats()}}catch(e){}}
+async function openCategory(id,name){go('detail');$('#detailContent').innerHTML='<div class="heading"><h1>'+decodeURIComponent(name)+'</h1></div><div class="empty">Spotify 카테고리 플레이리스트를 불러오는 중…</div>';try{let r=await api('/browse/categories/'+id+'/playlists?limit=30');let a=r.playlists?.items||[];$('#detailContent').innerHTML='<div class="heading"><h1>'+decodeURIComponent(name)+'</h1></div><div class="grid">'+a.map(x=>tile(x,'playlist')).join('')+'</div>'}catch(e){toast(e.message)}}
+async function loadLibrary(kind='recent'){if(!token){$('#libraryContent').innerHTML='<div class="empty"><b>Spotify에 연결하세요</b>계정을 연결하면 보관함이 표시됩니다.</div>';return}try{let r,items=[];if(kind==='recent'){r=await api('/me/tracks?limit=50');let seen={};items=(r.items||[]).map(x=>x.track.album).filter(a=>a&&!seen[a.id]&&(seen[a.id]=1)).slice(0,12);$('#libraryContent').innerHTML=items.length?'<div class="grid">'+items.map(x=>tile(x,'album')).join('')+'</div>':'<div class="empty">저장한 노래가 없어요.</div>'}
+else if(kind==='playlists'){r=await api('/me/playlists?limit=50');items=r.items||[];$('#libraryContent').innerHTML='<div class="grid">'+items.map(x=>tile(x,'playlist')).join('')+'</div>'}
+else if(kind==='albums'){r=await api('/me/albums?limit=50');items=(r.items||[]).map(x=>x.album);$('#libraryContent').innerHTML='<div class="grid">'+items.map(x=>tile(x,'album')).join('')+'</div>'}
+else if(kind==='artists'){r=await api('/me/following?type=artist&limit=50');items=r.artists?.items||[];$('#libraryContent').innerHTML='<div class="grid">'+items.map(x=>tile(x,'artist')).join('')+'</div>'}
+else if(kind==='songs'){r=await api('/me/tracks?limit=50');items=(r.items||[]).map(x=>x.track);$('#libraryContent').innerHTML=items.length?'<div class="list">'+items.map(song).join('')+'</div>':'<div class="empty">저장한 노래가 없어요.</div>'}
+}catch(e){$('#libraryContent').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+$$('[data-lib]').forEach(b=>b.addEventListener('click',()=>openLib(b.dataset.lib)));
+async function searchMusic(){let q=$('#searchInput').value.trim();if(!q)return;if(!token){toast('Spotify에 먼저 연결해 주세요');return}$('#searchContent').innerHTML='<div class="empty">검색 중…</div>';try{let r=await api('/search?type=track,artist,album,playlist&limit=10&market=KR&q='+encodeURIComponent(q));let t=r.tracks?.items||[],a=r.artists?.items||[],al=r.albums?.items||[],p=r.playlists?.items||[];$('#searchContent').innerHTML=(t.length?'<div class="heading"><h2>노래</h2></div><div class="list">'+t.map(song).join('')+'</div>':'')+(a.length?'<div class="heading"><h2>아티스트</h2></div><div class="shelf">'+a.map(x=>shelf(x,'artist')).join('')+'</div>':'')+(al.length?'<div class="heading"><h2>앨범</h2></div><div class="shelf">'+al.map(x=>shelf(x,'album')).join('')+'</div>':'')+(p.length?'<div class="heading"><h2>플레이리스트</h2></div><div class="shelf">'+p.map(x=>shelf(x,'playlist')).join('')+'</div>':'')||'<div class="empty">검색 결과가 없습니다.</div>'}catch(e){$('#searchContent').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+async function openDetail(type,id){go('detail');$('#detailContent').innerHTML='<div class="empty">불러오는 중…</div>';try{let path=type==='artist'?'artists':type==='playlist'?'playlists':'albums',x=await api('/'+path+'/'+id);let tracks=[];if(type==='artist'){let r=await api('/artists/'+id+'/top-tracks?market=KR');tracks=r.tracks||[]}else if(type==='album'){let r=await api('/albums/'+id+'/tracks?limit=50&market=KR');tracks=(r.items||[]).map(t=>({...t,album:x}))}else{let r=await api('/playlists/'+id+'/tracks?limit=50');tracks=(r.items||[]).map(y=>y.track).filter(Boolean)}
+let subtitle=type==='artist'?'아티스트':artistNames(x);$('#detailContent').innerHTML=`<div class="detailhero"><img src="${art(x)}" alt=""><h1>${esc(x.name)}</h1><p>${esc(subtitle)}</p><small>${{artist:'아티스트',album:'앨범',playlist:'플레이리스트'}[type]}</small><div class="btns"><button class="primary" onclick="playContext('${x.uri}')">${IC.play} 재생</button><button class="primary" onclick="playContext('${x.uri}',true)">${IC.shuffle} 임의 재생</button></div></div><div class="heading"><h2>${type==='artist'?'인기 노래':'노래'}</h2></div><div class="list">${tracks.map(song).join('')||'<div class="empty">트랙이 없습니다.</div>'}</div>`}catch(e){$('#detailContent').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+function go(name){if(name==='detail'&&activeScreen!=='detail')prevScreen=activeScreen;activeScreen=name;let tab=name==='detail'?prevScreen:name;$$('.screen').forEach(x=>x.classList.toggle('active',x.id==='screen-'+name));$$('[data-screen]').forEach(x=>x.classList.toggle('active',x.dataset.screen===tab));$('#backLabel').textContent=SCR[prevScreen]||'뒤로';$('#navTitle').textContent=name==='detail'?'':SCR[name]||'';if(name==='library')backLib();window.scrollTo({top:0})}
+function songMenu(id,uri,url){let choice=prompt('1: Spotify에서 열기\\n2: 재생 대기열에 추가\\n3: 좋아요 저장');if(choice==='1')window.open(decodeURIComponent(url),'_blank','noopener');if(choice==='2')addToQueue(uri);if(choice==='3')saveTrack(id)}
+async function saveTrack(id){try{await api('/me/tracks?ids='+id,'PUT');toast('보관함에 추가했어요')}catch(e){toast(e.message)}}
+async function toggleSaveCurrent(){if(!current)return;await saveTrack(current.id)}
+async function loadDevices(){try{let r=await api('/me/player/devices');devices=r.devices||[]}catch(e){}}
+async function playTrack(uri){try{await loadDevices();let d=devices.find(x=>x.is_active)||devices[0];if(!d){window.open('https://open.spotify.com','_blank');toast('Spotify 앱에서 재생 기기를 활성화해 주세요');return}await api('/me/player/play?device_id='+encodeURIComponent(d.id),'PUT',{uris:[uri]});isPlaying=true;setTimeout(refreshPlayback,700)}catch(e){toast(e.message)}}
+async function playContext(uri,sh){try{await loadDevices();let d=devices.find(x=>x.is_active)||devices[0];if(!d){toast('Spotify 앱에서 재생 기기를 활성화해 주세요');return}if(sh)await api('/me/player/shuffle?state=true','PUT');await api('/me/player/play?device_id='+encodeURIComponent(d.id),'PUT',{context_uri:uri});isPlaying=true;setTimeout(refreshPlayback,700)}catch(e){toast(e.message)}}
+async function refreshPlayback(){try{let p=await api('/me/player');if(!p?.item)return;current=p.item;isPlaying=p.is_playing;$('#miniArt').src=art(current);$('#miniTitle').textContent=current.name;$('#miniArtist').textContent=artistNames(current);setPlay();$('#nowArt').src=art(current);$('#nowPlaying').style.setProperty('--art','url("'+art(current)+'")');$('#lyArt').src=art(current);$('#devName').textContent=p.device?.name||'';$('#lyTitle').textContent=current.name;$('#lyArtist').textContent=artistNames(current);$('#nowTitle').textContent=current.name;$('#nowArtist').textContent=artistNames(current);{let sv=Math.round((p.progress_ms||0)/current.duration_ms*1000);$('#seek').value=sv;$('#seek').style.setProperty('--p',sv/10+'%')}$('#elapsed').textContent=fmt(p.progress_ms);$('#duration').textContent=fmt(current.duration_ms);let k=current.id+'|'+current.name;if(k!==lastLyricKey){lastLyricKey=k;loadLyrics(current)}syncLyrics(p.progress_ms||0)}catch(e){}}
+function fmt(ms){let n=Math.floor((ms||0)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+async function togglePlayback(){try{await api(isPlaying?'/me/player/pause':'/me/player/play','PUT');isPlaying=!isPlaying;setPlay()}catch(e){toast(e.message)}}
+async function nextTrack(){try{await api('/me/player/next','POST');setTimeout(refreshPlayback,700)}catch(e){toast(e.message)}}
+async function previousTrack(){try{await api('/me/player/previous','POST');setTimeout(refreshPlayback,700)}catch(e){toast(e.message)}}
+function previewSeek(v){$('#seek').style.setProperty('--p',v/10+'%');$('#elapsed').textContent=fmt(v/1000*(current?.duration_ms||0))}
+async function seekPlayback(v){try{await api('/me/player/seek?position_ms='+Math.round(v/1000*current.duration_ms),'PUT')}catch(e){toast(e.message)}}
+async function toggleShuffle(){try{let p=await api('/me/player');await api('/me/player/shuffle?state='+(!p.shuffle_state),'PUT');toast(!p.shuffle_state?'셔플 켜짐':'셔플 꺼짐')}catch(e){toast(e.message)}}
+async function cycleRepeat(){try{let p=await api('/me/player');let s=p.repeat_state==='off'?'context':p.repeat_state==='context'?'track':'off';await api('/me/player/repeat?state='+s,'PUT');toast('반복: '+s)}catch(e){toast(e.message)}}
+async function openQueue(){closeNow();$('#queueModal').classList.add('show');try{let q=await api('/me/player/queue');$('#queueContent').innerHTML=(q.queue||[]).length?'<div class="list">'+q.queue.map(song).join('')+'</div>':'<div class="empty">대기열이 비어 있어요.</div>'}catch(e){$('#queueContent').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+async function addToQueue(uri){try{await api('/me/player/queue?uri='+encodeURIComponent(uri),'POST');toast('대기열에 추가했어요')}catch(e){toast(e.message)}}
+function openNowPlaying(){$('#nowPlaying').classList.add('show');$('#nowMusic').style.display='';$('#lyricsPanel').classList.remove('show');if(current)loadLyrics(current)}
+function closeNow(){$('#nowPlaying').classList.remove('show')}
+function showLyrics(){$('#nowMusic').style.display='none';$('#lyricsPanel').classList.add('show');if(current&&!lyrics.length)loadLyrics(current)}
+function parseLRC(text){let out=[];for(let line of text.split(/\r?\n/)){let matches=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];let lyric=line.replace(/(?:\[\d{1,2}:\d{2}(?:\.\d{1,3})?\])+/g,'').trim();if(!lyric)continue;for(let m of matches){let frac=(m[3]||'0').padEnd(3,'0');out.push({time:(+m[1]*60 + +m[2])*1000 + +frac,text:lyric})}}return out.sort((a,b)=>a.time-b.time)}
+async function loadLyrics(track){lyrics=[];activeLyric=-1;$('#lyricsLines').innerHTML='<div class="lyricnone">싱크 가사(LRC)를 찾는 중…</div>';try{let artist=track.artists?.[0]?.name||'',album=track.album?.name||'',duration=Math.round((track.duration_ms||0)/1000);let headers={'Lrclib-Client':'OrangeMusic/1.0'};let url='https://lrclib.net/api/get?'+new URLSearchParams({artist_name:artist,track_name:track.name,album_name:album,duration:String(duration)});let r=await fetch(url,{headers});let data=r.ok?await r.json():null;if(!data?.syncedLyrics){let searchUrl='https://lrclib.net/api/search?'+new URLSearchParams({track_name:track.name,artist_name:artist});let sr=await fetch(searchUrl,{headers});if(sr.ok){let candidates=await sr.json();data=(candidates||[]).filter(x=>x.syncedLyrics&&x.syncedLyrics.includes('[')).sort((a,b)=>Math.abs((a.duration||0)-duration)-Math.abs((b.duration||0)-duration))[0]||null}}if(!data?.syncedLyrics||!data.syncedLyrics.includes('['))throw Error('싱크 LRC 없음');let parsed=parseLRC(data.syncedLyrics);if(!parsed.length)throw Error('올바른 LRC가 아님');lyrics=parsed;$('#lyricsLines').innerHTML=lyrics.map((l,i)=>`<div class="lyricline" data-i="${i}" onclick="jumpLyric(${i})">${esc(l.text)}</div>`).join('')}catch(e){lyrics=[];$('#lyricsLines').innerHTML='<div class="lyricnone">이 곡의 싱크 LRC 가사를 찾을 수 없습니다.<br><small>일반 텍스트 가사로 대체하지 않습니다.</small></div>'}}
+function syncLyrics(ms){if(!lyrics.length)return;let i=-1;for(let n=0;n<lyrics.length;n++){if(lyrics[n].time<=ms)i=n;else break}if(i===activeLyric)return;activeLyric=i;$$('.lyricline').forEach((el,n)=>el.classList.toggle('active',n===i));let el=$(`.lyricline[data-i="${i}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
+async function jumpLyric(i){if(!lyrics[i])return;try{await api('/me/player/seek?position_ms='+lyrics[i].time,'PUT')}catch(e){toast(e.message)}}
+const st=d=>`<svg viewBox="0 0 24 24" class="st">${d}</svg>`,fl=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const IC={
+home:fl('<path d="M12 2.9 2.7 10.4V20a1.1 1.1 0 0 0 1.1 1.1h5.7v-6.2h5v6.2h5.7a1.1 1.1 0 0 0 1.1-1.1v-9.6z"/>'),
+new:fl('<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/>'),
+radio:fl('<circle cx="12" cy="12" r="2.4"/><path class="stp" d="M8.3 8.3a5.2 5.2 0 0 0 0 7.4M15.7 8.3a5.2 5.2 0 0 1 0 7.4M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13"/>'),
+library:fl('<mask id="lm"><rect width="24" height="24" fill="#fff"/><g fill="#000"><circle cx="9.6" cy="16.2" r="2"/><rect x="11.2" y="8" width="1.5" height="8.4"/><path d="M11.2 8l5 1.3v2l-5-1.3z"/></g></mask><rect x="3" y="3" width="18" height="18" rx="4.5" mask="url(#lm)"/>'),
+search:st('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>'),
+play:fl('<path d="M7 4.5v15l12.5-7.5z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'),
+pause:fl('<rect x="5.5" y="4" width="4.6" height="16" rx="1.2"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.2"/>'),
+next:fl('<path d="M3.5 5.5v13l9-6.5zM12.5 5.5v13l9-6.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+prev:fl('<path d="M20.5 5.5v13l-9-6.5zM11.5 5.5v13l-9-6.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+shuffle:st('<path d="M3 7h3.5c4 0 5 10 9 10H21M3 17h3.5c1.3 0 2.2-.8 3-2M14.5 8.2c.8-.7 1.6-1.2 2.5-1.2H21M18.5 4 21.5 7l-3 3M18.5 14l3 3-3 3"/>'),
+repeat:st('<path d="M17 3.5 20.5 7 17 10.5M20.5 7H8a4.5 4.5 0 0 0-4.5 4.5V12M7 20.5 3.5 17 7 13.5M3.5 17H16a4.5 4.5 0 0 0 4.5-4.5V12"/>'),
+star:st('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/>'),
+dots:fl('<circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>'),
+lyrics:st('<path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 5 4z"/><path d="M8 9h8M8 12.5h5"/>'),
+airplay:st('<path d="M6 17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-1"/><path d="m12 14 5 6H7z"/>'),
+queue:st('<path d="M4 6.5h16M4 12h16M4 17.5h10"/>'),
+person:fl('<circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>'),
+vol0:fl('<path d="M3 9.5v5h3.5l5 4v-13l-5 4z"/>'),
+vol1:fl('<path d="M3 9.5v5h3.5l5 4v-13l-5 4z"/><path class="stp" d="M15 9a4.5 4.5 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/>'),
+icpl:st('<path d="M3.5 6.5h12M3.5 11.5h12M3.5 16.5h6M19 8v8.5"/><circle cx="17" cy="16.7" r="2"/>'),
+icar:st('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'),
+ical:st('<rect x="3.5" y="6.5" width="17" height="14" rx="2.5"/><path d="M6.5 3.5h11"/>'),
+icso:st('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>')};
+const SCR={home:'홈',new:'새로운 음악',radio:'라디오',library:'보관함',search:'검색'};
+const COLORS=['#e8465a','#f07a3c','#e0a02e','#4fb286','#2f9fb8','#4a78e0','#7a5ce0','#b24fd0','#d94f93','#6b7a8f','#3a8f6b','#c9604a'];
+let prevScreen='home',libKind='recent',cats=['K-Pop','팝','힙합','R&B','록','인디','재즈','클래식','일렉트로닉','라틴','컨트리','어쿠스틱'].map(name=>({name}));
+function setPlay(){const h=IC[isPlaying?'pause':'play'];$('#miniPlay').innerHTML=h;$('#nowPlay').innerHTML=h}
+function renderCats(){const click=c=>c.id?`openCategory('${c.id}','${encodeURIComponent(c.name)}')`:`quickSearch('${encodeURIComponent(c.name)}')`;
+ if($('#browseGrid'))$('#browseGrid').innerHTML=cats.map((c,i)=>`<button class="cat" style="background:${COLORS[i%COLORS.length]}" onclick="${click(c)}">${esc(c.name)}</button>`).join('');
+ $('#radioGrid').innerHTML=cats.map(c=>`<button class="row" onclick="${click(c)}"><span>${esc(c.name)}</span><i class="chev"></i></button>`).join('')}
+function showBrowse(){$('#searchContent').innerHTML='<div class="heading"><h2>카테고리 둘러보기</h2></div><div class="cats" id="browseGrid"></div>';renderCats()}
+function quickSearch(q){go('search');$('#searchInput').value=decodeURIComponent(q);searchMusic()}
+function openLib(k){libKind=k;$('#libMenu').hidden=true;$('#libHead').hidden=true;$('#libBack').hidden=false;$('#libTitle').textContent={playlists:'플레이리스트',artists:'아티스트',albums:'앨범',songs:'노래'}[k];loadLibrary(k)}
+function backLib(){libKind='recent';$('#libMenu').hidden=false;$('#libHead').hidden=false;$('#libBack').hidden=true;$('#libTitle').textContent='보관함';loadLibrary('recent')}
+function hideLyrics(){$('#nowMusic').style.display='';$('#lyricsPanel').classList.remove('show')}
+function showDevice(){let d=devices.find(x=>x.is_active);toast(d?d.name+'에서 재생 중':'재생 중인 기기가 없어요')}
+async function setVolume(v){try{await api('/me/player/volume?volume_percent='+v,'PUT')}catch(e){toast(e.message)}}
+$$('[data-ic]').forEach(e=>e.innerHTML=IC[e.dataset.ic]);
+setPlay();showBrowse();
+function nowMenu(){if(!current)return showSettings();songMenu(current.id,current.uri,encodeURIComponent(current.external_urls?.spotify||''))}
+(()=>{const n=$('#nowPlaying'),sc=n.querySelector('.nowscroll');let y0=0,dy=0,drag=false,t0=0;
+n.addEventListener('touchstart',e=>{if(sc.scrollTop>0||e.target.closest('input'))return;y0=e.touches[0].clientY;dy=0;drag=true;t0=Date.now()},{passive:true});
+n.addEventListener('touchmove',e=>{if(!drag)return;dy=e.touches[0].clientY-y0;if(dy<=0){dy=0;n.style.transform='';return}e.preventDefault();n.style.transition='none';n.style.borderRadius='44px 44px 0 0';n.style.transform='translateY('+dy+'px)'},{passive:false});
+n.addEventListener('touchend',()=>{if(!drag)return;drag=false;n.style.transition='';n.style.transform='';n.style.borderRadius='';if(dy>110||dy/(Date.now()-t0)>.6)closeNow();dy=0});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeNow()})})();
+let lastY=0;addEventListener('scroll',()=>{let y=scrollY,d=y-lastY;$('#navTitle').classList.toggle('on',y>48);if(Math.abs(d)>8){$('#bottom').classList.toggle('min',d>0&&y>80);lastY=y}else if(y<=80)$('#bottom').classList.remove('min')},{passive:true});
+$('#tabs').addEventListener('click',e=>{if($('#bottom').classList.contains('min')){e.stopPropagation();$('#bottom').classList.remove('min')}},true);
+setInterval(()=>{if(token&&Date.now()<expires)refreshPlayback()},1000);
+(async()=>{if(location.protocol==='file:')toast('Spotify 로그인은 HTTPS 또는 localhost에서 실행해야 합니다.');await callback();if(token&&Date.now()<expires)await init();else if(token){token='';localStorage.removeItem('om_token')}})();
+</script>
+</body></html>
