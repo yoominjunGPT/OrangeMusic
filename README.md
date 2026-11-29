@@ -46,6 +46,14 @@ Client ID는 [`src/config.js`](src/config.js)에 들어 있습니다.
 이 앱은 PKCE 방식이라 Client ID만 쓰고, Client ID는 원래 공개되는 값입니다.
 **Client Secret은 절대 코드에 넣지 마세요.**
 
+### 예비 키 (Too many requests 대비)
+
+`src/config.js`의 `SPOTIFY_BACKUP_CLIENT_ID`는 두 번째 Spotify 앱의 Client ID입니다.
+기본 키가 계속 "Too many requests"를 받으면 자동으로 예비 키로 바뀌고, `BACKUP_CLIENT_HOURS`(12시간) 뒤 기본 키로 돌아갑니다.
+자동으로 안 바뀌면 **계정 → 설정 → Spotify 연결 키**에서 직접 바꿀 수 있습니다.
+키를 바꿀 때마다 Spotify 로그인 화면을 잠깐 거칩니다.
+**예비 앱에도 위 1~3번(Redirect URIs, APIs, User Management)을 똑같이 설정해야** 로그인이 됩니다.
+
 ## 명령어
 
 | 명령어           | 설명                                                    |

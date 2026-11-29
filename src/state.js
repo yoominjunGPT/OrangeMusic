@@ -1,4 +1,5 @@
 import { SPOTIFY_CLIENT_ID } from './config.js';
+import { chosenClientId } from './spotify/client-keys.js';
 
 /**
  * Shared mutable app state. Modules read and write these as `state.x`.
@@ -8,7 +9,7 @@ export const state = {
   token: localStorage.getItem('om_token') || '',
   expires: +(localStorage.getItem('om_exp') || 0),
   // The Client ID from config.js wins; otherwise use one the user typed in settings.
-  clientId: SPOTIFY_CLIENT_ID || localStorage.getItem('om_client') || '',
+  clientId: chosenClientId() || SPOTIFY_CLIENT_ID || localStorage.getItem('om_client') || '',
   redirectUri: undefined, // set in setup()
   volDrag: false,
   volHold: 0,

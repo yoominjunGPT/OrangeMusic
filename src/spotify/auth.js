@@ -1,4 +1,11 @@
 import { SPOTIFY_CLIENT_ID, SPOTIFY_SCOPES } from '../config.js';
+import {
+  backupExpired,
+  chosenClientId,
+  markAutoSwitchTried,
+  mayAutoSwitch,
+  rememberChoice,
+} from './client-keys.js';
 import { init } from '../ui/render.js';
 import { $ } from '../utils/dom.js';
 import { state } from '../state.js';
@@ -227,9 +234,13 @@ export async function api(path, method = 'GET', body) {
       release();
     }
     if (r.status === 429) {
-      const wait = Math.min(Number(r.headers.get('Retry-After')) || 2 ** (attempt + 1), 30);
+      const asked = Number(r.headers.get('Retry-After')) || 2 ** (attempt + 1);
+      const wait = Math.min(asked, 30);
       coolUntil = Math.max(coolUntil, Date.now() + wait * 1000);
-      if (attempt < 3) continue;
+      // Still limited after retries, or Spotify wants a long break: use the backup key.
+      const stuck = attempt >= 3 || asked >= 60;
+      if (stuck) switchForRateLimit();
+      if (!stuck) continue;
     }
     if (r.status === 204) return null;
     const j = await r.json().catch(() => ({}));
@@ -242,6 +253,50 @@ export async function api(path, method = 'GET', body) {
     }
     return j;
   }
+}
+
+/* ===== Main / backup Client ID (see client-keys.js) ===== */
+let switching = false;
+
+/**
+ * Use the backup (`backup` true) or the main Client ID. A Spotify login belongs to one
+ * Client ID, so when signed in we sign in again with the new one (Spotify login page).
+ */
+export function switchClient(backup, message = '') {
+  if (switching) return;
+  const wasConnected = isConnected();
+  rememberChoice(backup);
+  state.clientId = chosenClientId();
+  if (!wasConnected) return;
+  switching = true;
+  ['om_token', 'om_exp', 'om_refresh', 'om_verifier', 'om_state'].forEach((k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+  });
+  state.token = '';
+  state.expires = 0;
+  if (message) toast(message);
+  setTimeout(() => connectSpotify(), message ? 1800 : 0);
+}
+
+/** Called when Spotify keeps saying "Too many requests" to the main Client ID. */
+function switchForRateLimit() {
+  if (!mayAutoSwitch() || !isConnected()) return;
+  markAutoSwitchTried();
+  switchClient(true, 'Spotify 요청이 너무 많아서 예비 키로 바꿀게요. 잠깐 로그인 화면을 거쳐요');
+}
+
+/**
+ * The backup's 12 hours are over: go back to the main Client ID. At start-up right away;
+ * later only while nothing is playing, so a song is not cut off.
+ */
+export function checkBackupExpiry(onStart = false) {
+  if (!backupExpired()) return;
+  if (!onStart && state.isPlaying) return;
+  switchClient(false, '예비 키 사용 시간(12시간)이 끝나서 기본 키로 돌아갈게요');
 }
 
 export async function callback() {
