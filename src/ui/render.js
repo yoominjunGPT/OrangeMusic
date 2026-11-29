@@ -146,6 +146,23 @@ function paintAvatar(name, img) {
   });
 }
 
+/**
+ * A missing element right after a deploy means the browser mixed old cached scripts with the
+ * new page. Reload once to get matching files (sw.js prevents this from happening again).
+ */
+function handleLoadError(e) {
+  const stale = e instanceof TypeError && /null|undefined/.test(e.message);
+  if (stale && !sessionStorage.getItem('om_reloaded')) {
+    sessionStorage.setItem('om_reloaded', '1');
+    // Wait (briefly) for sw.js so the reload re-checks every file with the server.
+    const ready = navigator.serviceWorker?.ready ?? Promise.resolve();
+    Promise.race([ready, sleep(3000)]).then(() => location.reload());
+    return;
+  }
+  console.error(e);
+  toast(stale ? '화면을 불러오지 못했어요. 새로고침(Ctrl+F5)해 주세요.' : e.message);
+}
+
 export async function init() {
   try {
     let me = await api('/me');
@@ -163,14 +180,17 @@ export async function init() {
         }),
       );
     } catch (e) {}
-    await Promise.all([loadHome(), loadLibrary(), loadCategories()]);
+    // Each section loads on its own: one failing must not leave the others empty.
+    const parts = await Promise.allSettled([loadHome(), loadLibrary(), loadCategories()]);
+    const failed = parts.find((p) => p.status === 'rejected');
+    if (failed) handleLoadError(failed.reason);
     await revealAll();
     await loadDevices();
     await refreshPlayback();
     window.dispatchEvent(new Event('om:ready'));
     syncHistory().catch(() => {});
   } catch (e) {
-    toast(e.message);
+    handleLoadError(e);
     document.body.classList.remove('boot');
   }
 }

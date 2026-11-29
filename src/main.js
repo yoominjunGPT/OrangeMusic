@@ -98,3 +98,10 @@ window.addEventListener('om:ready', () => {
   homePicks.renderHomePicks();
   startWebPlayback();
 });
+
+// Always check for fresh site files after a deploy (see sw.js). Not on the local dev server.
+if ('serviceWorker' in navigator && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+// Startup finished without a stale-file reload loop; allow a future one-time reload again.
+window.addEventListener('om:ready', () => sessionStorage.removeItem('om_reloaded'));
