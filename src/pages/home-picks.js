@@ -161,14 +161,14 @@ export async function renderHomePicks() {
     .catch(() => {});
 }
 
+/** The 추천곡 tab (bottom tab bar): up to 50 songs; tapping one plays the list from there. */
 function renderRecList() {
-  const sec = $('#secRecs');
   if (!recTracks.length) {
-    sec.hidden = true;
+    $('#recList').innerHTML =
+      '<div class="empty">추천할 곡을 찾지 못했어요. Spotify에서 노래를 조금 더 들어 보세요.</div>';
     return;
   }
   $('#recList').innerHTML = recTracks
-    .slice(0, 20)
     .map(
       (t, i) =>
         `<div class="song"><img class="songart" src="${esc(art(t))}" alt="" loading="lazy" onclick="playRec(${i})"><div class="songmeta" onclick="playRec(${i})"><b>${esc(t.name)}${
@@ -176,12 +176,18 @@ function renderRecList() {
         }</b><small>${esc(artistNames(t))}${t.album?.name ? ' · ' + esc(t.album.name) : ''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`,
     )
     .join('');
-  sec.hidden = false;
+  $('#recSub').textContent =
+    `${userName()}님이 많이 듣는 아티스트의 안 들어본 곡과 잊고 있던 좋아요 곡 ${recTracks.length}곡을 골랐어요.`;
 }
 
 /** "모두 재생" / "새로 고르기" buttons of the 추천곡 section. */
 export function playAllRecs() {
   playRec(0);
+}
+
+export function shuffleRecs() {
+  const list = [...recTracks].sort(() => Math.random() - 0.5);
+  playUris(list.map((t) => t.uri));
 }
 
 export async function refreshRecs() {

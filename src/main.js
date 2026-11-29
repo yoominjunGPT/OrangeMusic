@@ -75,6 +75,7 @@ Object.assign(window, {
   openPick: homePicks.openPick,
   playRec: homePicks.playRec,
   playAllRecs: homePicks.playAllRecs,
+  shuffleRecs: homePicks.shuffleRecs,
   refreshRecs: homePicks.refreshRecs,
 });
 

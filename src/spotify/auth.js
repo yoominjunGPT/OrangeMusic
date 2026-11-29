@@ -161,7 +161,11 @@ export async function api(path, method = 'GET', body) {
   });
   if (r.status === 204) return null;
   let j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error(j.error?.message || 'Spotify API 오류 ' + r.status);
+  if (!r.ok) {
+    const err = Error(j.error?.message || 'Spotify API 오류 ' + r.status);
+    err.status = r.status;
+    throw err;
+  }
   return j;
 }
 

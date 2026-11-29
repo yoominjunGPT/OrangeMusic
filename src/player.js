@@ -8,19 +8,50 @@ import { $ } from './utils/dom.js';
 import { state } from './state.js';
 import { unlockAudio, webDeviceId, WEB_DEVICE_NAME } from './features/web-playback.js';
 import { syncHistory } from './features/history.js';
+import { checkLiked, isLikedCached, setLiked } from './features/library.js';
 
+/** Add a song to 즐겨찾기 (Spotify 좋아요 표시한 곡). Used by the song ••• menu. */
 export async function saveTrack(id) {
   try {
-    await api('/me/tracks?ids=' + id, 'PUT');
-    toast('보관함에 추가했어요');
+    await setLiked({ id, uri: 'spotify:track:' + id }, true);
+    if (state.current?.id === id) paintHeart();
+    toast('즐겨찾기에 추가했어요 · 보관함 > 노래');
   } catch (e) {
     toast(e.message);
   }
 }
 
+/** Heart button on the now-playing screen: add or remove the current song. */
 export async function toggleSaveCurrent() {
-  if (!state.current) return;
-  await saveTrack(state.current.id);
+  const t = state.current;
+  if (!t?.id) return;
+  const on = !(isLikedCached(t.id) ?? false);
+  paintHeart(on, true);
+  try {
+    await setLiked(t, on);
+    toast(on ? '즐겨찾기에 추가했어요 · 보관함 > 노래' : '즐겨찾기에서 뺐어요');
+  } catch (e) {
+    paintHeart(!on);
+    toast(e.message);
+  }
+}
+
+/** Draw the heart for the current song (filled = in 즐겨찾기). */
+export function paintHeart(on = isLikedCached(state.current?.id) ?? false, pop = false) {
+  const b = $('#nowStar');
+  if (!b) return;
+  b.innerHTML = IC[on ? 'heartFill' : 'heart'];
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? '즐겨찾기에서 빼기' : '즐겨찾기에 추가');
+  if (pop && b.animate)
+    b.animate(
+      [{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }],
+      {
+        duration: 420,
+        easing: 'cubic-bezier(.34,1.56,.64,1)',
+      },
+    );
 }
 
 export async function loadDevices() {
@@ -217,6 +248,11 @@ export async function refreshPlayback() {
       if (state.lastLyricKey) setTimeout(() => syncHistory().catch(() => {}), 5000);
       state.lastLyricKey = k;
       loadLyrics(state.current);
+      paintHeart(false);
+      const t = state.current;
+      checkLiked(t)
+        .then(() => state.current?.id === t.id && paintHeart())
+        .catch(() => {});
     }
     {
       const at = t0 + (t1 - t0) / 2;
