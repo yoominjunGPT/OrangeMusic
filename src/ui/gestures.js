@@ -1,6 +1,6 @@
 import { openNowPlaying } from '../now-playing/transition.js';
 import { nextTrack, previousTrack, refreshPlayback } from '../player.js';
-import { go } from '../screens.js';
+import { go, pageBack } from '../screens.js';
 import { callback, refreshToken, toast } from '../spotify/auth.js';
 import { atBot, backLib, showBrowse } from './controls.js';
 import { init } from './render.js';
@@ -611,7 +611,7 @@ export function setup() {
       return false;
     }
     function doBack() {
-      if (state.activeScreen === 'detail') go(state.prevScreen);
+      if (state.activeScreen === 'detail') pageBack();
       else if (state.activeScreen === 'library') backLib();
       else if (state.activeScreen === 'search') {
         const i = $('#searchInput');

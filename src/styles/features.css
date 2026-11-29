@@ -1,0 +1,667 @@
+/* Styles for features brought in from Crossfade, Luma and Aria.
+   Loaded after main.css. */
+
+/* ===================================================================
+   계정 · 청취 통계 · 친구 · 설정 pages
+   =================================================================== */
+.pagetitle {
+  /* room for the floating back button */
+  margin: 52px 0 2px;
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+}
+.pagesub {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--secondary);
+}
+.headnote {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.pagenote {
+  margin: 26px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+.pagenote a,
+.groupfoot a {
+  color: var(--red);
+}
+.tap {
+  cursor: pointer;
+}
+.notice {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* profile header */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 18px;
+}
+.profile img,
+.profile .ph {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  color: #fff;
+  font-size: 30px;
+  font-weight: 600;
+}
+.profile b {
+  display: block;
+  font-size: 22px;
+  line-height: 28px;
+}
+.profile small {
+  display: block;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.profile em {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--fill);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.profile em.prem {
+  background: #1db95422;
+  color: #1a9e48;
+}
+
+/* segmented control */
+.seg {
+  display: flex;
+  gap: 2px;
+  margin: 6px 0 14px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
+}
+.seg button {
+  flex: 1;
+  height: 30px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+.seg button.on {
+  background: var(--bg2);
+  box-shadow:
+    0 3px 8px #0000001f,
+    0 0 0 0.5px #0000000a;
+  font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  .seg button.on {
+    background: #636366;
+  }
+}
+
+/* big numbers */
+.stattiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.stattile {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.stattile b {
+  display: block;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stattile small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.streakline {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* bar chart */
+.bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 150px;
+  padding-bottom: 18px;
+}
+.bar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+}
+.bar i {
+  display: block;
+  width: 100%;
+  height: max(3px, var(--h));
+  border-radius: 4px 4px 2px 2px;
+  background: var(--red);
+  transform-origin: bottom;
+  animation: barGrow 0.7s var(--ease) both;
+}
+.bar.future i {
+  background: var(--fill);
+}
+.bar span {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* 24-hour heat strip */
+.hours {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+}
+.hours i {
+  height: 28px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--red) calc(var(--a) * 100%), transparent);
+}
+.hourlabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--secondary);
+}
+
+/* ranked rows */
+.rankrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 0;
+  border-bottom: 0.5px solid var(--line);
+}
+.rankrow:last-child {
+  border-bottom: 0;
+}
+.rankrow .rk {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.rankrow img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--ph);
+  box-shadow: 0 0 0 0.5px var(--ring);
+}
+.rankrow img.round {
+  border-radius: 50%;
+}
+.rankrow .rt {
+  flex: 1;
+  min-width: 0;
+}
+.rankrow b,
+.rankrow small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rankrow b {
+  font-size: 16px;
+  font-weight: 400;
+}
+.rankrow small {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.rankrow em {
+  flex: none;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.rankrow em.up {
+  color: #1a9e48;
+}
+.rankrow em.down {
+  color: var(--secondary);
+}
+.liveDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  vertical-align: 1px;
+  animation: livePulse 1.6s ease-in-out infinite;
+}
+@keyframes livePulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.shelf.toprow {
+  margin-bottom: 12px;
+}
+
+/* taste match */
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 44px;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 0.5px solid var(--line);
+}
+.pair b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pair em {
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+  color: var(--red);
+}
+.pair small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.meter i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: 3px;
+  background: var(--red);
+}
+
+/* iOS Settings style grouped list */
+.grouptitle {
+  margin: 26px 0 6px 16px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.group {
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.grouptitle + .group {
+  margin-top: 0;
+}
+.groupfoot {
+  margin: 6px 16px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--secondary);
+}
+.grow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  text-align: left;
+  font-size: 17px;
+}
+.grow + .grow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  border-top: 0.5px solid var(--line);
+}
+.grow > span {
+  flex: 1;
+  min-width: 0;
+}
+.grow > span small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.grow em {
+  font-size: 15px;
+  font-style: normal;
+  color: var(--secondary);
+}
+.grow.danger {
+  justify-content: center;
+  color: var(--red);
+}
+.grow.danger em {
+  margin-left: 8px;
+}
+.grow .gicon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+}
+.grow .gicon svg {
+  width: 19px;
+  height: 19px;
+}
+.grow.col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.grow.col .seg {
+  margin: 0;
+}
+.grow.col small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: #78788052;
+  transition: background-color 0.25s ease;
+}
+.switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px #00000026;
+  transition: transform 0.3s var(--ease);
+}
+.switch.on {
+  background: #34c759;
+}
+.switch.on i {
+  transform: translateX(20px);
+}
+.codebox {
+  display: flex;
+  gap: 8px;
+}
+.codebox input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.codebox .primary {
+  height: 40px;
+}
+
+/* home: friends listening now (Crossfade) */
+.album.friend .fart {
+  position: relative;
+}
+.eqb {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: #000000a6;
+}
+.eqb i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: #fff;
+  transform-origin: bottom;
+  animation: eqb 0.9s ease-in-out infinite alternate;
+}
+.eqb i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eqb i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes eqb {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+
+/* device sheet (Aria) */
+.devrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 4px;
+  border-bottom: 0.5px solid var(--line);
+  text-align: left;
+}
+.devrow:disabled {
+  opacity: 0.4;
+}
+.devrow i {
+  color: var(--secondary);
+}
+.devrow.on i,
+.devrow.on b {
+  color: var(--red);
+}
+.devrow b,
+.devrow small {
+  display: block;
+}
+.devrow b {
+  font-size: 16px;
+  font-weight: 500;
+}
+.devrow small {
+  font-size: 13px;
+  color: var(--secondary);
+}
+
+/* lyric translation (Aria) */
+.lyricline .tr {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.58em;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #ffffffb3;
+}
+
+/* ===================================================================
+   가로 재생 화면 (Aria's wide layout)
+   Wide window, tablet, or a phone turned sideways: artwork + controls on the left,
+   synced lyrics (or the queue) on the right.
+   Keep the media query in sync with WIDE_QUERY in src/now-playing/layout.js.
+   =================================================================== */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) {
+  /* --npH / --npScale come from layoutVars() (ui/controls.js): the left column is laid out at
+     a virtual height of at least 720px and scaled down on short screens (phones sideways),
+     so the fixed-size text and buttons never overlap. */
+  .now {
+    --nps: var(--npScale, 1);
+    --hv: var(--npH, 100vh);
+    --off: 0px;
+    --v: calc(var(--hv) / 874);
+    --colw: min(420px, calc(38vw / var(--nps)), calc(var(--hv) * 0.48));
+    --u: calc(var(--colw) / 344);
+    --gap: clamp(28px, 6vw, 80px);
+    --lyw: min(680px, calc(100vw - var(--colw) * var(--nps) - var(--gap) - 64px));
+  }
+  .now .nowscroll {
+    overflow: hidden;
+    padding: 0;
+  }
+  .now .nowinner {
+    width: var(--colw);
+    max-width: none;
+    height: var(--hv);
+    min-height: 0;
+    margin: 0 0 0 calc((100vw - var(--colw) * var(--nps) - var(--gap) - var(--lyw)) / 2);
+    transform: scale(var(--nps));
+    transform-origin: 0 0;
+  }
+  .now .grab {
+    top: 6px;
+  }
+  /* The artwork and title stay big; the lyrics/queue never cover them. */
+  .now.lyr .artwrap {
+    transform: none;
+  }
+  .now.lyr .nowtext {
+    width: calc(100% - 82px);
+    transform: none;
+  }
+  .now.lyr .nowtext h2,
+  .now.lyr .nowtext p {
+    line-height: 24px;
+  }
+  .now .rb,
+  .now.lyr .rb {
+    top: calc(497 * var(--v) - var(--off) + 5px);
+    width: 31px;
+    height: 31px;
+  }
+  .now .rb.star {
+    right: 40px;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .now.idle .ctls {
+    opacity: 1;
+  }
+  .now.idle .ctls > * {
+    pointer-events: auto;
+  }
+  .now .transport {
+    gap: calc(56 * var(--u));
+  }
+  .now .transport svg {
+    width: max(28px, calc(40 * var(--u)));
+    height: max(28px, calc(40 * var(--u)));
+  }
+  .now .transport .bigplay svg {
+    width: max(34px, calc(47 * var(--u)));
+    height: max(34px, calc(47 * var(--u)));
+  }
+  /* Right column: lyrics always visible; the queue replaces them while it is open. */
+  .now .lyv,
+  .now .qv,
+  .now.m-lyrics .lyv,
+  .now.m-lyrics.idle .lyv,
+  .now.m-queue.idle .qv {
+    left: calc(100% + var(--gap) / var(--nps));
+    right: auto;
+    top: 0;
+    width: calc(var(--lyw) / var(--nps));
+    height: 100%;
+  }
+  .now .lyv {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .now.m-queue .lyv {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .now .lyscroll {
+    padding: 22vh 4% 0 0;
+    -webkit-mask-image: linear-gradient(#0000, #000 16%, #000 80%, #0000);
+    mask-image: linear-gradient(#0000, #000 16%, #000 80%, #0000);
+  }
+  .now .qscroll {
+    padding: 10vh 4% 0 0;
+  }
+  .now .lyricline {
+    font-size: calc(clamp(22px, 2.6vw, 36px) * var(--lys, 1) / var(--nps));
+  }
+  .now .lyricline .tr {
+    font-size: 0.55em;
+  }
+  /* Lyrics are always on screen, so the lyrics button is not needed (same as Aria). */
+  .now .nowextras button[data-ic='lyrics'] {
+    visibility: hidden;
+  }
+}

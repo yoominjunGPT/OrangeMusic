@@ -3,6 +3,9 @@ import { api, toast } from '../spotify/auth.js';
 import { esc } from '../ui/render.js';
 import { $, $$ } from '../utils/dom.js';
 import { state } from '../state.js';
+import { settings } from '../settings.js';
+import { translateLyrics } from '../features/translate.js';
+import { isWide } from './layout.js';
 
 export function toggleLyrics() {
   state.nowMode === 'lyrics' ? setMode('') : showLyrics();
@@ -45,7 +48,9 @@ function scrollLyric(i, smooth) {
   const sc = $('#lyScroll'),
     el = i >= 0 ? sc.querySelector('.lyricline[data-i="' + i + '"]') : null,
     top = el ? Math.max(0, el.offsetTop - parseFloat(getComputedStyle(sc).paddingTop)) : 0;
-  const vis = state.nowMode === 'lyrics' && $('#nowPlaying').classList.contains('show'),
+  const vis =
+      (state.nowMode === 'lyrics' || (isWide() && state.nowMode !== 'queue')) &&
+      $('#nowPlaying').classList.contains('show'),
     d = top - sc.scrollTop;
   if (
     !smooth ||
@@ -181,6 +186,41 @@ function applyLyrics(parsed, src) {
   $('#lyScroll').scrollTop = 0;
   startWordLoop();
   updOff();
+  addTranslation();
+}
+
+/* ===== 가사 번역 (Aria) ===== */
+const lineText = (l) => (l.words ? l.words.map((w) => w.text).join('') : l.text || '');
+
+/** Put a Korean translation under each foreign line of the current lyrics. */
+async function addTranslation() {
+  const lyrics = state.lyrics;
+  const box = $('#lyricsLines');
+  box.querySelectorAll('.tr').forEach((n) => n.remove());
+  if (!settings.translate || !lyrics.length || !state.current) return;
+  const lines = lyrics.map(lineText);
+  let result = null;
+  try {
+    result = await translateLyrics(state.current.id + ':' + lines.length, lines);
+  } catch {
+    return;
+  }
+  // The song may have changed while translating.
+  if (!result || state.lyrics !== lyrics || !settings.translate) return;
+  box.querySelectorAll('.lyricline').forEach((el) => {
+    const t = result[+el.dataset.i];
+    if (!t) return;
+    const span = document.createElement('span');
+    span.className = 'tr';
+    span.textContent = t;
+    el.append(span);
+  });
+  scrollLyric(state.activeLyric, false);
+}
+
+/** Called when the 가사 번역 setting changes. */
+export function refreshLyricsTranslation() {
+  addTranslation();
 }
 
 const LEAD = 150;
@@ -233,7 +273,8 @@ function wordTick() {
   if (!state.lyrics.length) return;
   syncLyrics(curMs());
   const n = $('#nowPlaying');
-  if (n.classList.contains('show') && n.classList.contains('m-lyrics')) paintWords(false);
+  if (n.classList.contains('show') && (n.classList.contains('m-lyrics') || isWide()))
+    paintWords(false);
   state.wordRaf = requestAnimationFrame(wordTick);
 }
 

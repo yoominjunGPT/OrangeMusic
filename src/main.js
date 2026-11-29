@@ -7,6 +7,11 @@ import * as lyrics from './now-playing/lyrics.js';
 import * as ui from './ui/controls.js';
 import * as gestures from './ui/gestures.js';
 import { state } from './state.js';
+import * as account from './pages/account.js';
+import * as stats from './pages/stats.js';
+import * as friends from './pages/friends.js';
+import * as settingsPage from './pages/settings.js';
+import { startWebPlayback } from './features/web-playback.js';
 
 // Functions called from inline HTML handlers (onclick="...") must be global.
 Object.assign(window, {
@@ -46,7 +51,28 @@ Object.assign(window, {
   toggleSaveCurrent: player.toggleSaveCurrent,
   toggleShuffle: player.toggleShuffle,
   state,
+  // 계정 · 청취 통계 · 친구(크로스페이드) · 설정 pages
+  openAccount: account.openAccount,
+  openStats: stats.openStats,
+  setStatsPeriod: stats.setStatsPeriod,
+  setTopRange: stats.setTopRange,
+  playStatsRow: stats.playStatsRow,
+  openFriends: friends.openFriends,
+  openFriend: friends.openFriend,
+  playFriendSong: friends.playFriendSong,
+  openSettings: settingsPage.openSettings,
+  setPlaybackSetting: settingsPage.setPlaybackSetting,
+  toggleSetting: settingsPage.toggleSetting,
+  setLyricSize: settingsPage.setLyricSize,
+  setSleepTimer: settingsPage.setSleepTimer,
+  saveCrossfadeCode: settingsPage.saveCrossfadeCode,
+  clearListeningHistory: settingsPage.clearListeningHistory,
+  pageBack: screens.pageBack,
+  openDevices: player.openDevices,
+  pickDevice: player.pickDevice,
 });
+
+settingsPage.applyLyricSize();
 
 // Startup: run each module's setup in the original order.
 auth.setup();
@@ -55,3 +81,12 @@ screens.setup();
 nowTransition.setup();
 ui.setup();
 gestures.setup();
+
+// Friends on the home screen (Crossfade) and the in-browser player (Aria) start after login.
+setInterval(() => {
+  if (!document.hidden) friends.refreshFriendsHome();
+}, 60_000);
+window.addEventListener('om:ready', () => {
+  friends.refreshFriendsHome();
+  startWebPlayback();
+});

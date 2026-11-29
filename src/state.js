@@ -59,6 +59,8 @@ export const state = {
   // --- ui/controls ---
   prevScreen: 'home',
   libKind: 'recent',
+  pages: [],
+  pageTok: 0,
   cats: [
     'K-Pop',
     '팝',

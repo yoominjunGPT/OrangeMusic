@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Orange Music">
 <title>Orange Music</title>
 <link rel="stylesheet" href="./src/styles/main.css">
+<link rel="stylesheet" href="./src/styles/features.css">
 </head>
 <body class="boot">
 <div class="sbfade"></div>
@@ -14,15 +15,16 @@
 <main class="app">
 
 <section class="screen active" id="screen-home">
- <div class="titlebar"><h1>홈</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="titlebar"><h1>홈</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
  <div class="shelf picks gate" id="topPicks"><div class="pick" onclick="showSettings()"><small>Orange Music 추천</small><div class="pickcard"><div class="art" style="background:linear-gradient(135deg,#fa243c,#ff8a98)"></div><div class="pickcap" style="background:#d92b45"><b>오늘의 음악을 발견하세요.</b><span>Spotify로 로그인하고 시작하세요.</span></div></div></div></div>
+ <div id="secFriends" hidden><div class="heading link sep" role="button" tabindex="0" onclick="openFriends()"><h2 id="secFriendsTitle">친구가 듣는 중</h2><i class="chev"></i></div><div class="shelf" id="friendShelf"></div></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('library')"><h2>최근 재생</h2><i class="chev"></i></div><div class="shelf gate" id="recentShelf"><div class="empty">Spotify에 로그인하면 최근 재생한 음악이 표시돼요.<button class="primary loginbtn" onclick="connectSpotify()">Spotify로 로그인</button></div></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('new')"><h2>추천 플레이리스트</h2><i class="chev"></i></div><div class="shelf gate" id="featuredShelf"></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('new')"><h2>새 앨범</h2><i class="chev"></i></div><div class="shelf gate" id="newShelf"></div>
 </section>
 
 <section class="screen" id="screen-new">
- <div class="titlebar"><h1>새로운 음악</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="titlebar"><h1>새로운 음악</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
  <div class="heading"><h2>새 앨범 및 싱글</h2></div><div class="grid gate" id="newGrid"></div>
  <div id="secFollowed" hidden><div class="heading sep"><h2>팔로우한 아티스트의 새 릴리스</h2></div><div class="grid gate" id="newFollowed"></div></div>
  <div id="secTop" hidden><div class="heading sep"><h2>요즘 자주 듣는 곡</h2></div><div class="list gate" id="newTop"></div></div>
@@ -42,13 +44,13 @@
 </section>
 
 <section class="screen" id="screen-search">
- <div class="titlebar"><h1>검색</h1><button class="avatar" data-ic="person" onclick="showSettings()" aria-label="계정"></button></div>
+ <div class="titlebar"><h1>검색</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
  <div class="searchbar"><span data-ic="search"></span><input id="searchInput" type="search" enterkeyhint="search" placeholder="아티스트, 노래, 가사 등" onkeydown="if(event.key==='Enter')searchMusic()" oninput="if(!this.value)showBrowse()"></div>
  <div class="gate" id="searchContent"></div>
 </section>
 
 <section class="screen" id="screen-detail">
- <button class="back" onclick="go(state.prevScreen)" aria-label="뒤로"><svg class="bk" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L9 12L15 18"/></svg><span id="backLabel">뒤로</span></button>
+ <button class="back" onclick="pageBack()" aria-label="뒤로"><svg class="bk" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6L9 12L15 18"/></svg><span id="backLabel">뒤로</span></button>
  <div class="gate" id="detailContent"></div>
 </section>
 </main>
@@ -89,6 +91,7 @@
 
 <div class="modal" id="settingsModal"><div class="modalbox"><h2 id="setTitle">Spotify 로그인</h2><p id="setWho" hidden></p><div class="field" id="clientField"><label>CLIENT ID</label><input id="clientId" placeholder="Spotify Client ID"></div><div class="modalactions"><button class="subtle" onclick="closeSettings()">취소</button><button class="primary" id="setSave" onclick="saveSettings()">저장</button><button class="primary" id="setConn" onclick="connectSpotify()">Spotify로 로그인</button><button class="primary" id="setOut" onclick="logout()" hidden>로그아웃</button></div></div></div>
 <div class="modal sheet" id="queueModal"><div class="modalbox"><div class="sheethead"><h2>재생 대기열</h2><button data-ic="shuffle" onclick="toggleShuffle()" aria-label="셔플"></button><button data-ic="repeat" onclick="cycleRepeat()" aria-label="반복"></button><button class="subtle" onclick="closeModal('queueModal')">완료</button></div><div id="queueContent"></div></div></div>
+<div class="modal sheet" id="deviceModal" onclick="if(event.target===this)closeModal('deviceModal')"><div class="modalbox"><div class="sheethead"><h2>재생 기기</h2><button class="subtle" onclick="closeModal('deviceModal')">완료</button></div><div id="deviceList"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module" src="./src/main.js"></script>

@@ -1,7 +1,20 @@
 # Orange Music
 
 Spotify 계정으로 로그인해서 쓰는, Apple Music 스타일의 웹 음악 플레이어입니다.
-재생은 Spotify Connect로 내 기기(폰, PC의 Spotify 앱 등)를 원격 조작하는 방식입니다.
+컴퓨터에서는 브라우저에서 바로 재생하고(Premium 필요), 휴대폰에서는 켜져 있는 Spotify 앱을 리모컨처럼 조작합니다.
+
+## 기능
+
+크로스페이드(https://github.com/Jason2538/crossfade)에 연결된 서비스들의 기능을 Apple Music 구조에 맞춰 넣었습니다.
+
+| 어디서                     | 기능                                                                                                            | 가져온 곳    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------ |
+| 재생 화면 (가로·넓은 화면) | 왼쪽에 앨범 아트와 조작, 오른쪽에 싱크 가사가 늘 보임. 대기열을 열면 오른쪽이 대기열로 바뀜                     | Aria         |
+| 재생 화면                  | 외국어 가사 아래 한국어 번역 (설정에서 켜고 끔)                                                                 | Aria         |
+| 재생                       | 컴퓨터 브라우저에서 바로 재생 (Web Playback SDK), 재생 기기 고르기                                              | Aria, Luma   |
+| 계정 버튼 → 청취 통계      | 오늘·이번 주·이번 달·30일 들은 시간, 요일/시간대 그래프, 많이 들은 곡·아티스트, 연속 기록, Spotify 순위         | Luma         |
+| 계정 버튼 → 친구 · 홈 화면 | 친구가 지금 듣는 곡, 이번 주 순위, 최근 활동, 우리가 많이 들은 곡·아티스트, 취향 궁합. 누르면 내 Spotify로 재생 | 크로스페이드 |
+| 계정 버튼 → 설정           | 재생 위치, 수면 타이머, 가사 번역·글자 크기, 크로스페이드 초대 코드, 기록 지우기, 로그아웃                      | Luma, Aria   |
 
 ## 빠른 시작
 
@@ -21,7 +34,7 @@ npm run dev
 1. **Redirect URIs**에 아래 주소를 정확히(끝의 `/` 포함) 추가합니다.
    - 로컬 개발: `http://127.0.0.1:5173/`
    - GitHub Pages: `https://yoominjungpt.github.io/OrangeMusic/`
-2. **APIs used**에서 *Web API*를 체크합니다.
+2. **APIs used**에서 *Web API*와 *Web Playback SDK*를 체크합니다. (브라우저에서 바로 재생하려면 Web Playback SDK가 필요합니다.)
 3. 앱이 Development mode라면 **User Management**에 로그인할 Spotify 계정(이메일)을 추가해야 합니다.
    공동작업자도 각자 계정을 추가해야 로그인됩니다.
 
@@ -58,7 +71,22 @@ src/
   ui/controls.js           아이콘, 볼륨, 테마 색, 슬라이더, 재생 화면 제스처
   ui/gestures.js           탭바 알약, 스와이프로 곡 넘기기, 가장자리 뒤로가기
   utils/dom.js             $ / $$ 단축 함수
-  styles/main.css          전체 스타일
+  settings.js              설정 저장 (재생 위치, 가사 번역, 크로스페이드 코드 …)
+  features/
+    crossfade.js           크로스페이드 그룹 기록 열기 (GitHub Pages의 암호화 파일, 초대 코드로 복호화)
+    history.js             내 청취 기록 (Spotify 최근 재생 50곡을 이 기기에 계속 쌓음)
+    stats.js               청취 통계 계산 (기간별 시간, 그래프, 순위, 연속 기록)
+    translate.js           가사 번역 (Google 번역, 실패하면 MyMemory)
+    web-playback.js        브라우저에서 바로 재생 (Spotify Web Playback SDK)
+  pages/
+    account.js             계정 화면 (프로필 사진 버튼)
+    stats.js               청취 통계 화면
+    friends.js             친구 화면, 홈의 "친구가 듣는 중"
+    settings.js            설정 화면, 수면 타이머
+    ui.js                  화면 공용 조각 (구분 버튼, 그래프, 목록 줄, 설정 줄)
+  now-playing/layout.js    가로 재생 화면 판단 (styles/features.css 와 같은 조건)
+  styles/main.css          기본 스타일
+  styles/features.css      새 화면들과 가로 재생 화면 스타일
 ```
 
 ## 코드 작성 규칙
@@ -73,3 +101,7 @@ src/
 
 - Spotify가 개발용 앱에서 막아 둔 API(추천 플레이리스트 등)는 자동으로 다른 방법으로 대체하거나 건너뜁니다.
 - 가사는 lrclib.net에서 먼저 찾고, 없으면 다른 가사 사이트를 공개 CORS 프록시로 조회합니다.
+- `streaming` 권한이 새로 추가됐습니다. 예전에 로그인했다면 한 번 로그아웃 후 다시 로그인해야 브라우저 재생이 됩니다.
+- 친구 기록은 크로스페이드가 15분쯤마다 모아 GitHub Pages에 올린 파일을 읽습니다. 크로스페이드 중계 서버의 실시간 "지금 듣는 중"은
+  크로스페이드 주소에서만 허용되어 있어 쓰지 않습니다.
+- 청취 통계는 Spotify가 주는 최근 50곡을 이 기기에 계속 쌓아서 계산합니다. 앱을 자주 열수록 기록이 길어집니다.

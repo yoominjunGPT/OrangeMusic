@@ -6,6 +6,8 @@ import { IC, setPlay, tint } from './ui/controls.js';
 import { art, artistNames, esc } from './ui/render.js';
 import { $ } from './utils/dom.js';
 import { state } from './state.js';
+import { unlockAudio, webDeviceId, WEB_DEVICE_NAME } from './features/web-playback.js';
+import { syncHistory } from './features/history.js';
 
 export async function saveTrack(id) {
   try {
@@ -28,16 +30,31 @@ export async function loadDevices() {
   } catch (e) {}
 }
 
+/**
+ * Where to play: this browser when "play in this browser" is on and works (Aria),
+ * otherwise the active Spotify app, otherwise any available device.
+ */
+async function targetDevice() {
+  unlockAudio();
+  const own = await webDeviceId();
+  if (own) return own;
+  await loadDevices();
+  const d =
+    state.devices.find((x) => x.is_active) ||
+    state.devices.find((x) => !x.is_restricted) ||
+    state.devices[0];
+  if (!d) {
+    toast('재생할 기기가 없어요. 휴대폰이나 컴퓨터에서 Spotify 앱을 한 번 열어 주세요');
+    return null;
+  }
+  return d.id;
+}
+
 export async function playTrack(uri) {
   try {
-    await loadDevices();
-    let d = state.devices.find((x) => x.is_active) || state.devices[0];
-    if (!d) {
-      window.open('https://open.spotify.com', '_blank');
-      toast('Spotify 앱에서 재생 기기를 활성화해 주세요');
-      return;
-    }
-    await api('/me/player/play?device_id=' + encodeURIComponent(d.id), 'PUT', {
+    const id = await targetDevice();
+    if (!id) return;
+    await api('/me/player/play?device_id=' + encodeURIComponent(id), 'PUT', {
       uris: [uri],
     });
     state.isPlaying = true;
@@ -47,16 +64,46 @@ export async function playTrack(uri) {
   }
 }
 
+/**
+ * Play a song known only by title and artist (friends' songs from Crossfade).
+ * Same search as Aria's ariaPlay: exact field search first, then a loose search.
+ */
+export async function playByName(track, artist) {
+  if (!state.token) return toast('먼저 Spotify로 로그인해 주세요');
+  const clean = (t) => String(t ?? '').replace(/["']/g, '');
+  try {
+    let r = await api(
+      '/search?' +
+        new URLSearchParams({
+          q: `track:${clean(track)} artist:${clean(artist)}`,
+          type: 'track',
+          limit: 1,
+        }),
+    );
+    let found = r.tracks?.items?.[0];
+    if (!found) {
+      r = await api(
+        '/search?' + new URLSearchParams({ q: `${track} ${artist}`, type: 'track', limit: 1 }),
+      );
+      found = r.tracks?.items?.[0];
+    }
+    if (!found) return toast('Spotify에서 이 곡을 찾지 못했어요');
+    await playTrack(found.uri);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 export async function playContext(uri, sh) {
   try {
-    await loadDevices();
-    let d = state.devices.find((x) => x.is_active) || state.devices[0];
-    if (!d) {
-      toast('Spotify 앱에서 재생 기기를 활성화해 주세요');
-      return;
-    }
-    if (sh) await api('/me/player/shuffle?state=true', 'PUT');
-    await api('/me/player/play?device_id=' + encodeURIComponent(d.id), 'PUT', {
+    const id = await targetDevice();
+    if (!id) return;
+    // Spotify needs the device to exist before shuffle can be set on it.
+    await api(
+      '/me/player/shuffle?state=' + !!sh + '&device_id=' + encodeURIComponent(id),
+      'PUT',
+    ).catch(() => {});
+    await api('/me/player/play?device_id=' + encodeURIComponent(id), 'PUT', {
       context_uri: uri,
     });
     state.isPlaying = true;
@@ -147,6 +194,8 @@ export async function refreshPlayback() {
     }
     let k = state.current.id + '|' + state.current.name;
     if (k !== state.lastLyricKey) {
+      // A new song started: the previous one is now in Spotify's "recently played".
+      if (state.lastLyricKey) setTimeout(() => syncHistory().catch(() => {}), 5000);
       state.lastLyricKey = k;
       loadLyrics(state.current);
     }
@@ -333,3 +382,43 @@ export async function addToQueue(uri) {
    - 아래쪽: p≈0.75에서 화면 하단에 닿음
    - 미니 글자는 p≈0.15~0.65에서 사라지고, 전체 컨트롤은 p≈0.45~0.85에서 나타남
    - 배경: 반투명 블러(35%) → 불투명(p≈0.75) */
+
+const DEVICE_KIND = {
+  Computer: '컴퓨터',
+  Smartphone: '휴대폰',
+  Speaker: '스피커',
+  TV: 'TV',
+  Tablet: '태블릿',
+};
+
+/** Device picker sheet (Aria): choose where Spotify plays. */
+export async function openDevices() {
+  const box = $('#deviceList');
+  $('#deviceModal').classList.add('show');
+  box.innerHTML = '<div class="empty">기기를 찾는 중…</div>';
+  await webDeviceId(2500);
+  await loadDevices();
+  const list = state.devices;
+  box.innerHTML = list.length
+    ? list
+        .map(
+          (d, i) =>
+            `<button class="devrow${d.is_active ? ' on' : ''}" ${d.is_restricted ? 'disabled' : ''} onclick="pickDevice(${i})"><i data-ic="airplay">${IC.airplay}</i><span><b>${esc(d.name)}</b><small>${d.is_active ? '지금 재생 중' : esc(d.name === WEB_DEVICE_NAME ? '이 브라우저' : DEVICE_KIND[d.type] || d.type)}</small></span></button>`,
+        )
+        .join('')
+    : '<div class="empty">켜져 있는 Spotify 기기가 없어요.<br>휴대폰이나 컴퓨터에서 Spotify 앱을 한 번 열어 주세요.</div>';
+}
+
+export async function pickDevice(i) {
+  const d = state.devices[i];
+  if (!d) return;
+  unlockAudio();
+  try {
+    await api('/me/player', 'PUT', { device_ids: [d.id], play: !!state.isPlaying });
+    toast(d.name + '에서 재생할게요');
+    $('#deviceModal').classList.remove('show');
+    setTimeout(refreshPlayback, 800);
+  } catch (e) {
+    toast(e.message);
+  }
+}
