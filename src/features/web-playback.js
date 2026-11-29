@@ -3,7 +3,7 @@
  * The browser shows up as a Spotify device called "Orange Music (웹)".
  * Needs Spotify Premium and the "streaming" scope; phones use the Spotify app instead.
  */
-import { toast } from '../spotify/auth.js';
+import { refreshToken, toast } from '../spotify/auth.js';
 import { isPhone, playbackMode } from '../settings.js';
 import { state } from '../state.js';
 
@@ -21,7 +21,11 @@ export function startWebPlayback() {
   window.onSpotifyWebPlaybackSDKReady = () => {
     const player = new window.Spotify.Player({
       name: WEB_DEVICE_NAME,
-      getOAuthToken: (cb) => cb(state.token),
+      // The SDK asks again whenever it reconnects: hand it a fresh token, not an expired one.
+      getOAuthToken: async (cb) => {
+        if (Date.now() > state.expires - 60_000) await refreshToken();
+        cb(state.token);
+      },
       volume: 0.7,
     });
     player.addListener('ready', ({ device_id: id }) => {
@@ -29,6 +33,11 @@ export function startWebPlayback() {
       settle(id);
     });
     player.addListener('not_ready', () => (sdk.deviceId = null));
+    // Something changed in this browser's player (another app took over, song ended, …):
+    // tell the app so it can refresh right away instead of waiting for the next poll.
+    player.addListener('player_state_changed', () =>
+      window.dispatchEvent(new Event('om:playerchange')),
+    );
     player.addListener('account_error', () => {
       sdk.failed = true;
       settle(null);
@@ -68,6 +77,17 @@ export function webDeviceId(ms = 6000) {
     sdk.waiters.push(resolve);
     setTimeout(() => resolve(sdk.deviceId), ms);
   });
+}
+
+/** This browser's device id right now (no waiting); null when not connected. */
+export const ownDeviceId = () => sdk.deviceId;
+
+/** Spotify forgot this browser's device (e.g. after sleep): connect again and wait. */
+export async function reconnectWebPlayback() {
+  if (!sdk.player) return webDeviceId(6000);
+  sdk.deviceId = null;
+  await sdk.player.connect();
+  return webDeviceId(6000);
 }
 
 /** Must run inside a click so browsers allow sound to start. */
