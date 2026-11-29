@@ -42,7 +42,7 @@ async function renderAccount(box, alive) {
       pageTitle('계정') +
       `<div class="profile">${
         img
-          ? `<img src="${esc(img)}" alt="">`
+          ? `<img decoding="async" src="${esc(img)}" alt="">`
           : `<span class="ph">${esc(name.trim().charAt(0).toUpperCase())}</span>`
       }<div><b>${esc(name)}</b><small>${esc(me.email || '')}</small>${
         me.product

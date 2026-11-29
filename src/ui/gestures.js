@@ -8,6 +8,7 @@ import { $ } from '../utils/dom.js';
 import { state } from '../state.js';
 
 let tabPill;
+const scrollFade = CSS.supports?.('animation-timeline: scroll()');
 
 function clrTch() {
   document.querySelectorAll('.tch').forEach((el) => el.classList.remove('tch'));
@@ -21,8 +22,16 @@ export function setup() {
       let y = scrollY,
         d = y - state.lastY;
       let tf = Math.max(0, Math.min(1, 1 - y / 70));
-      document.documentElement.style.setProperty('--tf', tf);
-      document.documentElement.classList.toggle('tf0', tf < 0.05);
+      // The title fade runs in CSS (scroll-driven animation) where supported. Older browsers
+      // get --tf, written only when it changes (it is inherited by the whole page).
+      if (!scrollFade && tf !== state.lastTf) {
+        state.lastTf = tf;
+        document.documentElement.style.setProperty('--tf', tf);
+      }
+      if (tf < 0.05 !== state.tf0) {
+        state.tf0 = tf < 0.05;
+        document.documentElement.classList.toggle('tf0', state.tf0);
+      }
       let atBottom = y > 80 && innerHeight + y >= document.documentElement.scrollHeight - 24;
       if (atBottom) {
         if (!state.bFlip) $('#bottom').classList.add('min');
@@ -141,15 +150,22 @@ export function setup() {
       }
       return Math.min(1, s / A);
     }
+    // Writes only when the value changed, so a scroll frame normally writes nothing.
     function paint(t, f) {
+      const v = f > 0.004 ? Math.round(f * 100) / 100 : 0;
+      if (t.f === v) return;
+      t.f = v;
       if (t.o) {
-        t.o.style.clipPath = 'none';
-        t.o.style.webkitClipPath = 'none';
-        t.o.style.opacity = f > 0.004 ? f.toFixed(3) : 0;
-        t.o.style.visibility = f > 0.004 ? 'visible' : 'hidden';
+        if (!t.ready) {
+          t.ready = true;
+          t.o.style.clipPath = 'none';
+          t.o.style.webkitClipPath = 'none';
+        }
+        t.o.style.opacity = v;
+        t.o.style.visibility = v ? 'visible' : 'hidden';
       } else {
-        t.el.style.setProperty('--dk', f.toFixed(3));
-        t.el.classList.toggle('dk', f > 0.004);
+        t.el.style.setProperty('--dk', v);
+        t.el.classList.toggle('dk', v > 0);
       }
     }
     function update() {
@@ -158,19 +174,22 @@ export function setup() {
         targets.forEach((t) => paint(t, 0));
         return;
       }
+      // All measuring first, then all writing: mixing them makes the browser lay out
+      // the page again for every element (that was the stutter while scrolling).
+      const boxes = targets.map((t) => t.el.getBoundingClientRect());
+      const top = Math.min(...boxes.map((b) => b.top));
       const rects = [];
-      document.querySelectorAll('main img').forEach((im) => {
+      document.querySelectorAll('main .screen.active img').forEach((im) => {
         const src = im.currentSrc || im.src;
         if (!src) return;
+        const r = im.getBoundingClientRect();
+        if (r.bottom < top || r.top > innerHeight || r.width <= 2 || r.height <= 2) return;
         probe(src);
         const L = lum.get(src);
-        if (L == null || L >= 0.38) return;
-        const r = im.getBoundingClientRect();
-        if (r.width > 2 && r.height > 2) rects.push(r);
+        if (L != null && L < 0.38) rects.push(r);
       });
-      targets.forEach((t) => {
-        const b = t.el.getBoundingClientRect(),
-          rs = [];
+      const fs = boxes.map((b) => {
+        const rs = [];
         rects.forEach((r) => {
           const l = Math.max(r.left, b.left),
             rt = Math.min(r.right, b.right),
@@ -179,8 +198,9 @@ export function setup() {
           if (rt - l > 0.5 && bt - tp > 0.5)
             rs.push([l - b.left, tp - b.top, rt - b.left, bt - b.top]);
         });
-        paint(t, ratio(rs, b.width * b.height));
+        return ratio(rs, b.width * b.height);
       });
+      targets.forEach((t, i) => paint(t, fs[i]));
     }
     let until = 0;
     const tick = () => {

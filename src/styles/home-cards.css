@@ -203,38 +203,45 @@
     radial-gradient(60% 40% at 50% 46%, #ffffff59, #fff0 70%), linear-gradient(#0000 58%, #00000059);
   mix-blend-mode: soft-light;
 }
+/* The light blobs are soft radial gradients, not blurred circles: a blur over moving
+   blobs had to be redone every frame, these only move (GPU, no redrawing). */
 .paura {
   position: absolute;
   inset: -20%;
   z-index: -1;
-  filter: blur(26px) saturate(1.25);
   pointer-events: none;
 }
 .paura i {
   position: absolute;
-  width: 62%;
+  width: 90%;
+  margin: -14%;
   aspect-ratio: 1;
   border-radius: 50%;
   mix-blend-mode: plus-lighter;
-  opacity: 0.9;
+  opacity: 0.95;
+  will-change: transform;
   animation: paura 14s ease-in-out infinite alternate;
+}
+.pcard.still .paura i,
+.pcard.still .pstar {
+  animation-play-state: paused;
 }
 .paura i:nth-child(1) {
   left: 4%;
   top: 8%;
-  background: var(--a1);
+  background: radial-gradient(closest-side, var(--a1) 38%, 69%, transparent);
 }
 .paura i:nth-child(2) {
   right: 2%;
   top: 30%;
-  background: var(--a2);
+  background: radial-gradient(closest-side, var(--a2) 38%, 69%, transparent);
   animation-duration: 17s;
   animation-direction: alternate-reverse;
 }
 .paura i:nth-child(3) {
   left: 22%;
   bottom: 4%;
-  background: var(--a3);
+  background: radial-gradient(closest-side, var(--a3) 38%, 69%, transparent);
   animation-duration: 20s;
 }
 @keyframes paura {
@@ -273,7 +280,7 @@
 /* on HDR screens, push the light a little brighter still */
 @media (dynamic-range: high) {
   .paura {
-    filter: blur(26px) saturate(1.4) brightness(1.12);
+    filter: saturate(1.12) brightness(1.1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

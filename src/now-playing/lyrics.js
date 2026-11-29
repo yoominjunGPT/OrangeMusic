@@ -263,22 +263,33 @@ export function paintWords(all) {
     [...el.children].forEach((sp, k) => {
       const w = l.words[k];
       let f = ms <= w.t ? 0 : ms >= w.e ? 1 : (ms - w.t) / (w.e - w.t);
-      sp.style.setProperty('--k', (f * 110).toFixed(1));
+      // Only the word being sung changes; rewriting the others every frame made the
+      // browser recheck the styles of the whole line each time.
+      const kv = (f * 110).toFixed(1);
+      if (sp._k !== kv) {
+        sp._k = kv;
+        sp.style.setProperty('--k', kv);
+      }
     });
   });
 }
 
 function wordTick() {
   state.wordRaf = 0;
+  clearTimeout(state.wordT);
   if (!state.lyrics.length) return;
   syncLyrics(curMs());
   const n = $('#nowPlaying');
-  if (n.classList.contains('show') && (n.classList.contains('m-lyrics') || isWide()))
-    paintWords(false);
-  state.wordRaf = requestAnimationFrame(wordTick);
+  const seen = n.classList.contains('show') && (n.classList.contains('m-lyrics') || isWide());
+  if (seen) paintWords(false);
+  // Every frame only while the lyrics are on screen; otherwise 4 times a second is enough
+  // to keep the current line right, and leaves the page's own animations the whole frame.
+  if (seen && !document.hidden) state.wordRaf = requestAnimationFrame(wordTick);
+  else state.wordT = setTimeout(startWordLoop, 250);
 }
 
 function startWordLoop() {
+  clearTimeout(state.wordT);
   if (state.lyrics.length && !state.wordRaf) state.wordRaf = requestAnimationFrame(wordTick);
 }
 

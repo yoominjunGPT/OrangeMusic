@@ -135,7 +135,7 @@ export function nsApply(p, s = p) {
   n.style.transform = `translate3d(0,${ty}px,0)`;
   n.style.webkitClipPath =
     n.style.clipPath = `inset(${ct}px ${kr + cx2}px ${kb + cb}px ${kl + cx2}px round ${rt}px ${rt}px ${rb}px ${rb}px)`;
-  n.style.setProperty('--bgo', lerp(NS.opening ? 0.35 : 1, 1, clamp01(s / 0.75)));
+  n.style.setProperty('--bgo', lerp(NS.opening ? 0.7 : 1, 1, clamp01(s / 0.6)));
   const sc = $('#nowScrim');
   if (sc) sc.style.opacity = 0.16 * Math.min(p, s);
   n.style.opacity = Math.min(NS.opening ? clamp01(p / 0.05) : 1, 1 - vn);

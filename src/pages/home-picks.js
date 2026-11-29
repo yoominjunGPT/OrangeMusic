@@ -47,6 +47,14 @@ const userName = () => {
  * `hdr`: Apple-Music-like glowing card — bright, slowly moving colour light (wide-gamut P3
  * colours where the screen supports them) behind the symbol. Value = colour theme name.
  */
+// The glowing cards' light only moves while the card is on screen (saves the GPU work).
+const glowWatch =
+  'IntersectionObserver' in window
+    ? new IntersectionObserver((es) =>
+        es.forEach((e) => e.target.classList.toggle('still', !e.isIntersecting)),
+      )
+    : null;
+
 function card({ label, title, desc = '', bg, body, cover = '', hdr = '', onclick }) {
   const i = cards.push(onclick) - 1;
   const style = cover ? `--cover:${esc(cssUrl(cover))}` : `--c1:${bg[0]};--c2:${bg[1]}`;
@@ -139,7 +147,10 @@ export async function renderHomePicks() {
     const withPhoto = top.filter((a) => a.images?.length);
     const pics = (withPhoto.length ? withPhoto : top)
       .slice(0, 3)
-      .map((a, i) => `<img class="pc pc${i}" src="${esc(art(a))}" alt="" loading="lazy">`)
+      .map(
+        (a, i) =>
+          `<img decoding="async" class="pc pc${i}" src="${esc(art(a))}" alt="" loading="lazy">`,
+      )
       .join('');
     html.push(
       card({
@@ -156,6 +167,7 @@ export async function renderHomePicks() {
     );
   }
   box.innerHTML = html.join('');
+  box.querySelectorAll('.pcard.hdr').forEach((c) => glowWatch?.observe(c));
   renderRecList();
 
   // The newest release needs a few more requests; add it when ready (2nd from the end).
@@ -191,8 +203,8 @@ export function renderRecList() {
     .map((t, i) => {
       const explicit = t.explicit ? '<i class="explicit" aria-label="Explicit">E</i>' : '';
       if (tiles)
-        return `<div class="tile rectile" onclick="playRec(${i})"><div class="rtart"><img class="album" src="${esc(art(t))}" alt="" loading="lazy"><span class="rtplay" aria-hidden="true">${IC.play}</span></div><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}</small></div>`;
-      return `<div class="song"><img class="songart" src="${esc(art(t))}" alt="" loading="lazy" onclick="playRec(${i})"><div class="songmeta" onclick="playRec(${i})"><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}${t.album?.name ? ' · ' + esc(t.album.name) : ''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
+        return `<div class="tile rectile" onclick="playRec(${i})"><div class="rtart"><img decoding="async" class="album" src="${esc(art(t))}" alt="" loading="lazy"><span class="rtplay" aria-hidden="true">${IC.play}</span></div><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}</small></div>`;
+      return `<div class="song"><img decoding="async" class="songart" src="${esc(art(t))}" alt="" loading="lazy" onclick="playRec(${i})"><div class="songmeta" onclick="playRec(${i})"><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}${t.album?.name ? ' · ' + esc(t.album.name) : ''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
     })
     .join('');
   const who = userName();

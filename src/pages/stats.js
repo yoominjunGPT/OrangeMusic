@@ -142,7 +142,7 @@ async function renderStats(box, alive) {
       html += `<div class="shelf toprow">${top.artists
         .map(
           (a) =>
-            `<div class="album artist" onclick="openDetail('artist','${esc(a.id)}')"><img class="art artist" src="${esc(art(a))}" alt="" loading="lazy"><b>${esc(a.name)}</b><small>${esc((a.genres || [])[0] || '아티스트')}</small></div>`,
+            `<div class="album artist" onclick="openDetail('artist','${esc(a.id)}')"><img decoding="async" class="art artist" src="${esc(art(a))}" alt="" loading="lazy"><b>${esc(a.name)}</b><small>${esc((a.genres || [])[0] || '아티스트')}</small></div>`,
         )
         .join('')}</div>`;
       html += top.tracks
