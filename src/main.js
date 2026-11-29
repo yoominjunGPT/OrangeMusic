@@ -112,3 +112,5 @@ if ('serviceWorker' in navigator && !/^(127\.0\.0\.1|localhost)$/.test(location.
 }
 // Startup finished without a stale-file reload loop; allow a future one-time reload again.
 window.addEventListener('om:ready', () => sessionStorage.removeItem('om_reloaded'));
+// All scripts loaded and started (index.html reloads once when they do not).
+sessionStorage.removeItem('om_modreload');

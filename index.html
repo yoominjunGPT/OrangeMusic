@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,minimum-scale=1,user-scalable=no">
 <meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>
+/* If the app's scripts fail to start (files from two different deploys), reload once. */
+addEventListener('error',function(e){var m=String(e.message||'');if(/does not provide an export|Importing a module script failed|Failed to fetch dynamically imported/i.test(m)&&!sessionStorage.getItem('om_modreload')){sessionStorage.setItem('om_modreload','1');setTimeout(function(){location.reload()},1200)}},true);
 /* Pick light/dark before the first paint (same rule as src/theme.js). */
 (function(){try{var t=(JSON.parse(localStorage.getItem('om_settings')||'{}')||{}).theme||'auto';var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.add(d?'dark':'light');}catch(e){}})();
 </script>
