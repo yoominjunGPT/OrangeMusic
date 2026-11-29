@@ -27,6 +27,8 @@ export const state = {
   artHold: 0,
   seekDrag: false,
   seekHold: 0,
+  /** Until this time polling keeps our play/pause (Spotify needs a moment to catch up). */
+  playHold: 0,
   idleT: 0,
   userScroll: 0,
   nowMode: '',

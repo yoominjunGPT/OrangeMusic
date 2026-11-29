@@ -120,7 +120,26 @@ export async function connectSpotify() {
   location.href = u;
 }
 
-export async function refreshToken() {
+let refreshing = null;
+let refreshFailedAt = 0;
+
+/**
+ * Get a new access token. Only one refresh runs at a time (many callers used to start their
+ * own, which Spotify answered with "Too many requests"), and after a failure we wait 30s.
+ */
+export function refreshToken() {
+  if (refreshing) return refreshing;
+  if (Date.now() - refreshFailedAt < 30_000) return Promise.resolve(false);
+  refreshing = doRefreshToken()
+    .then((ok) => {
+      if (!ok) refreshFailedAt = Date.now();
+      return ok;
+    })
+    .finally(() => (refreshing = null));
+  return refreshing;
+}
+
+async function doRefreshToken() {
   let rt = localStorage.getItem('om_refresh');
   if (!rt || !state.clientId) return false;
   try {
@@ -167,10 +186,32 @@ function release() {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** After a 429 every request waits until this time (shared, so they do not all retry). */
+let coolUntil = 0;
+/** True while Spotify asked us to slow down (background polling skips then). */
+export const isCoolingDown = () => Date.now() < coolUntil;
+
+/** Spotify error → short Korean message. */
+function friendlyError(status, j) {
+  const msg = j?.error?.message || '';
+  const reason = j?.error?.reason || '';
+  if (status === 429) return 'Spotify 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+  if (reason === 'NO_ACTIVE_DEVICE' || /no active device/i.test(msg))
+    return '재생 중인 기기가 없어요. 곡을 눌러 재생을 시작하거나 기기를 골라 주세요.';
+  if (reason === 'PREMIUM_REQUIRED' || /premium/i.test(msg))
+    return '이 기능은 Spotify Premium이 필요해요.';
+  if (/device not found/i.test(msg)) return '재생 기기를 찾지 못했어요. 다시 시도해 주세요.';
+  if (status === 403 && /restrict|disallow/i.test(msg + reason))
+    return '지금 재생 중인 기기에서는 할 수 없는 동작이에요.';
+  if (status === 401) return 'Spotify 로그인이 만료됐어요. 다시 로그인해 주세요.';
+  return msg || 'Spotify API 오류 ' + status;
+}
+
 export async function api(path, method = 'GET', body) {
   if (state.token && Date.now() > state.expires - 30000) await refreshToken();
   if (!state.token || Date.now() > state.expires) throw Error('Spotify 로그인이 필요해요.');
   for (let attempt = 0; ; attempt++) {
+    if (isCoolingDown()) await sleep(coolUntil - Date.now());
     await slot();
     let r;
     try {
@@ -185,20 +226,18 @@ export async function api(path, method = 'GET', body) {
     } finally {
       release();
     }
-    if (r.status === 429 && attempt < 3) {
-      const wait = Math.min(Number(r.headers.get('Retry-After')) || 2 ** attempt, 8);
-      await sleep(wait * 1000 + Math.random() * 300);
-      continue;
+    if (r.status === 429) {
+      const wait = Math.min(Number(r.headers.get('Retry-After')) || 2 ** (attempt + 1), 30);
+      coolUntil = Math.max(coolUntil, Date.now() + wait * 1000);
+      if (attempt < 3) continue;
     }
     if (r.status === 204) return null;
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
-      const err = Error(
-        r.status === 429
-          ? 'Spotify 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
-          : j.error?.message || 'Spotify API 오류 ' + r.status,
-      );
+      const err = Error(friendlyError(r.status, j));
       err.status = r.status;
+      err.reason = j.error?.reason || '';
+      err.raw = j.error?.message || '';
       throw err;
     }
     return j;

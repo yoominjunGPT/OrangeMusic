@@ -1,5 +1,5 @@
 import { openNowPlaying } from '../now-playing/transition.js';
-import { nextTrack, previousTrack, refreshPlayback } from '../player.js';
+import { nextTrack, previousTrack, refreshPlayback, startPlaybackSync } from '../player.js';
 import { go, pageBack } from '../screens.js';
 import { callback, refreshToken, toast } from '../spotify/auth.js';
 import { atBot, backLib, showBrowse } from './controls.js';
@@ -50,10 +50,8 @@ export function setup() {
     },
     true,
   );
-  setInterval(async () => {
-    if (state.token && Date.now() > state.expires - 30000) await refreshToken();
-    if (state.token && Date.now() < state.expires) refreshPlayback();
-  }, 1000);
+  // Playback state: adaptive polling (player.js), not every second.
+  startPlaybackSync();
   (async () => {
     if (location.protocol === 'file:')
       toast('Spotify 로그인은 HTTPS 또는 localhost에서 실행해야 합니다.');
