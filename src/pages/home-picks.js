@@ -17,8 +17,10 @@ import {
 import { playContext, playUris } from '../player.js';
 import { openDetail } from '../screens.js';
 import { toast } from '../spotify/auth.js';
+import { IC } from '../ui/controls.js';
 import { art, artistNames, cssUrl, esc } from '../ui/render.js';
 import { $ } from '../utils/dom.js';
+import { settings } from '../settings.js';
 import { state } from '../state.js';
 
 const STAR =
@@ -41,10 +43,16 @@ const userName = () => {
   }
 };
 
-function card({ label, title, desc = '', bg, body, cover = '', onclick }) {
+/**
+ * `hdr`: Apple-Music-like glowing card — bright, slowly moving colour light (wide-gamut P3
+ * colours where the screen supports them) behind the symbol. Value = colour theme name.
+ */
+function card({ label, title, desc = '', bg, body, cover = '', hdr = '', onclick }) {
   const i = cards.push(onclick) - 1;
   const style = cover ? `--cover:${esc(cssUrl(cover))}` : `--c1:${bg[0]};--c2:${bg[1]}`;
-  return `<div class="pcard${cover ? ' cover' : ''}" style="${style}" role="button" tabindex="0" onclick="openPick(${i})"><span class="pmark"><i></i>Music</span><div class="pbody">${body || ''}</div><div class="pcap">${
+  const cls = `pcard${cover ? ' cover' : ''}${hdr ? ` hdr hdr-${hdr}` : ''}`;
+  const aura = hdr ? '<span class="paura" aria-hidden="true"><i></i><i></i><i></i></span>' : '';
+  return `<div class="${cls}" style="${style}" role="button" tabindex="0" onclick="openPick(${i})">${aura}<span class="pmark"><i></i>Music</span><div class="pbody">${body || ''}</div><div class="pcap">${
     label ? `<small>${esc(label)}</small>` : ''
   }<b>${esc(title)}</b>${desc ? `<span>${esc(desc)}</span>` : ''}</div></div>`;
 }
@@ -89,6 +97,7 @@ export async function renderHomePicks() {
       title: `${name}의 스테이션`,
       desc: '좋아하는 음악을 바탕으로 고른 추천곡이 이어서 재생돼요',
       bg: ['#fa243c', '#ff7a59'],
+      hdr: 'station',
       body: STAR,
       onclick: () => {
         toast(`${name}의 스테이션을 재생할게요`);
@@ -105,6 +114,7 @@ export async function renderHomePicks() {
             .join(', ')} 외 기타`
         : '자주 듣는 곡과 좋아요 표시한 곡',
       bg: ['#0f8a9d', '#25c6d9'],
+      hdr: 'mix',
       body: '<span class="pword">Mix</span>',
       onclick: () => playUris(rec.mix.map((t) => t.uri)),
     }),
@@ -161,20 +171,25 @@ export async function renderHomePicks() {
     .catch(() => {});
 }
 
-/** The 추천곡 tab (bottom tab bar): up to 50 songs; tapping one plays the list from there. */
-function renderRecList() {
+/** The 추천곡 tab (bottom tab bar): up to 50 songs as a list or tiles (설정 → 보기 방식). */
+export function renderRecList() {
+  const box = $('#recList');
+  if (!box || !state.token) return;
+  const tiles = settings.recsView === 'tile';
+  box.classList.toggle('grid', tiles);
+  box.classList.toggle('list', !tiles);
   if (!recTracks.length) {
-    $('#recList').innerHTML =
+    box.innerHTML =
       '<div class="empty">추천할 곡을 찾지 못했어요. Spotify에서 노래를 조금 더 들어 보세요.</div>';
     return;
   }
-  $('#recList').innerHTML = recTracks
-    .map(
-      (t, i) =>
-        `<div class="song"><img class="songart" src="${esc(art(t))}" alt="" loading="lazy" onclick="playRec(${i})"><div class="songmeta" onclick="playRec(${i})"><b>${esc(t.name)}${
-          t.explicit ? '<i class="explicit" aria-label="Explicit">E</i>' : ''
-        }</b><small>${esc(artistNames(t))}${t.album?.name ? ' · ' + esc(t.album.name) : ''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`,
-    )
+  box.innerHTML = recTracks
+    .map((t, i) => {
+      const explicit = t.explicit ? '<i class="explicit" aria-label="Explicit">E</i>' : '';
+      if (tiles)
+        return `<div class="tile rectile" onclick="playRec(${i})"><div class="rtart"><img class="album" src="${esc(art(t))}" alt="" loading="lazy"><span class="rtplay" aria-hidden="true">${IC.play}</span></div><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}</small></div>`;
+      return `<div class="song"><img class="songart" src="${esc(art(t))}" alt="" loading="lazy" onclick="playRec(${i})"><div class="songmeta" onclick="playRec(${i})"><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}${t.album?.name ? ' · ' + esc(t.album.name) : ''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
+    })
     .join('');
   $('#recSub').textContent =
     `${userName()}님이 많이 듣는 아티스트의 안 들어본 곡과 잊고 있던 좋아요 곡 ${recTracks.length}곡을 골랐어요.`;

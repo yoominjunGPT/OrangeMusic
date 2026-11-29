@@ -165,3 +165,159 @@
     animation: none;
   }
 }
+
+/* ===== HDR-style cards (스테이션, 믹스) =====
+   Like Apple Music's bright cards: deep base colour, several soft lights that drift slowly
+   and add up ("plus-lighter") so the middle glows almost white, and a bloom around the symbol.
+   On wide-gamut screens the colours switch to Display P3, which looks noticeably more vivid. */
+.pcard.hdr {
+  --a1: #ff2d55;
+  --a2: #ff9500;
+  --a3: #ff3b8d;
+  --base: #8a0018;
+  background: radial-gradient(130% 90% at 50% 110%, var(--a1), var(--base) 70%);
+}
+.pcard.hdr-mix {
+  --a1: #00c7d9;
+  --a2: #34e0a1;
+  --a3: #2f7dff;
+  --base: #003a52;
+}
+@supports (color: color(display-p3 1 0 0)) {
+  .pcard.hdr-station {
+    --a1: color(display-p3 1 0.12 0.3);
+    --a2: color(display-p3 1 0.62 0.05);
+    --a3: color(display-p3 1 0.2 0.62);
+    --base: color(display-p3 0.5 0 0.08);
+  }
+  .pcard.hdr-mix {
+    --a1: color(display-p3 0 0.85 0.92);
+    --a2: color(display-p3 0.2 1 0.62);
+    --a3: color(display-p3 0.15 0.45 1);
+    --base: color(display-p3 0 0.2 0.32);
+  }
+}
+.pcard.hdr::before {
+  z-index: 0;
+  background:
+    radial-gradient(60% 40% at 50% 46%, #ffffff59, #fff0 70%), linear-gradient(#0000 58%, #00000059);
+  mix-blend-mode: soft-light;
+}
+.paura {
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  filter: blur(26px) saturate(1.25);
+  pointer-events: none;
+}
+.paura i {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mix-blend-mode: plus-lighter;
+  opacity: 0.9;
+  animation: paura 14s ease-in-out infinite alternate;
+}
+.paura i:nth-child(1) {
+  left: 4%;
+  top: 8%;
+  background: var(--a1);
+}
+.paura i:nth-child(2) {
+  right: 2%;
+  top: 30%;
+  background: var(--a2);
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+.paura i:nth-child(3) {
+  left: 22%;
+  bottom: 4%;
+  background: var(--a3);
+  animation-duration: 20s;
+}
+@keyframes paura {
+  33% {
+    transform: translate(14%, 10%) scale(1.12);
+  }
+  66% {
+    transform: translate(-10%, 14%) scale(0.92);
+  }
+  100% {
+    transform: translate(8%, -12%) scale(1.06);
+  }
+}
+.pcard.hdr .pmark,
+.pcard.hdr .pbody,
+.pcard.hdr .pcap {
+  position: relative;
+  z-index: 1;
+}
+/* bloom: the symbol looks like it is giving off light */
+.pcard.hdr .pstar {
+  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px #ffffffb3) drop-shadow(0 0 48px var(--a2));
+}
+.pcard.hdr .pword {
+  color: #fff;
+  text-shadow:
+    0 0 8px #ffffffcc,
+    0 0 26px #ffffff8c,
+    0 0 60px var(--a2);
+}
+.pcard.hdr .pcap b,
+.pcard.hdr .pcap span,
+.pcard.hdr .pcap small {
+  text-shadow: 0 1px 10px #0000004d;
+}
+/* on HDR screens, push the light a little brighter still */
+@media (dynamic-range: high) {
+  .paura {
+    filter: blur(26px) saturate(1.4) brightness(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paura i {
+    animation: none;
+  }
+}
+
+/* 추천곡 as tiles: cover with a play badge */
+.rectile .rtart {
+  position: relative;
+}
+.rectile .rtart img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.rtplay {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #000000a6;
+  color: #fff;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.rtplay svg {
+  width: 14px;
+  height: 14px;
+}
+.rectile b .explicit {
+  margin-left: 4px;
+}
+/* 새로운 음악 as a list: album rows open the album */
+.albumrow {
+  grid-template-columns: 48px minmax(0, 1fr) 16px;
+  cursor: pointer;
+}
+.albumrow .songart {
+  border-radius: 6px;
+}

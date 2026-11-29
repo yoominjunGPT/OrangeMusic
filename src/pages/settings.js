@@ -7,12 +7,14 @@ import { clearHistory, plays } from '../features/history.js';
 import { refreshLyricsTranslation } from '../now-playing/lyrics.js';
 import { startWebPlayback, stopWebPlayback, webPlaybackStatus } from '../features/web-playback.js';
 import { isPhone, playbackMode, setSetting, settings } from '../settings.js';
-import { openPage, refreshPage } from '../screens.js';
+import { openPage, refreshPage, renderNewMusic } from '../screens.js';
 import { api, toast } from '../spotify/auth.js';
 import { esc } from '../ui/render.js';
 import { $ } from '../utils/dom.js';
 import { state } from '../state.js';
 import { refreshFriendsHome } from './friends.js';
+import { renderRecList } from './home-picks.js';
+import { applyTheme } from '../theme.js';
 import { customRow, group, navRow, number, pageTitle, segmented, toggleRow } from './ui.js';
 
 const PLAYBACK = [
@@ -24,6 +26,15 @@ const LYRIC_SIZES = [
   { id: 's', label: '작게' },
   { id: 'm', label: '보통' },
   { id: 'l', label: '크게' },
+];
+const THEMES = [
+  { id: 'auto', label: '자동' },
+  { id: 'light', label: '라이트' },
+  { id: 'dark', label: '다크' },
+];
+const NEW_VIEWS = [
+  { id: 'tile', label: '타일' },
+  { id: 'list', label: '리스트' },
 ];
 const SLEEP = [
   { id: '0', label: '끔' },
@@ -79,9 +90,32 @@ function renderSettings(box) {
     ) +
     group(
       [
+        customRow(
+          `<span>화면 모드</span>${segmented(THEMES, settings.theme, "setTheme('$id')")}${
+            settings.theme === 'auto'
+              ? '<small>기기 설정에 맞춰 라이트·다크가 바뀌어요</small>'
+              : ''
+          }`,
+        ),
+      ],
+      { title: '화면' },
+    ) +
+    group(
+      [
+        customRow(
+          `<span>새로운 음악</span>${segmented(NEW_VIEWS, settings.newView, "setViewStyle('newView','$id')")}`,
+        ),
+        customRow(
+          `<span>추천곡</span>${segmented(NEW_VIEWS, settings.recsView, "setViewStyle('recsView','$id')")}`,
+        ),
+      ],
+      { title: '보기 방식', foot: '타일은 앨범 커버를 크게, 리스트는 한 줄씩 보여 줘요.' },
+    ) +
+    group(
+      [
         toggleRow({
           label: '홈에 친구 표시',
-          sub: '홈 맨 위에 친구가 듣는 곡을 보여 줘요',
+          sub: '친구가 지금 듣고 있을 때만 홈에 보여 줘요',
           on: settings.friendsOnHome,
           onclick: "toggleSetting('friendsOnHome')",
         }),
@@ -132,6 +166,23 @@ export function toggleSetting(name) {
   setSetting(name, !settings[name]);
   if (name === 'translate') refreshLyricsTranslation();
   if (name === 'friendsOnHome') refreshFriendsHome();
+  refreshPage();
+}
+
+/** 설정 → 화면 모드: 'auto' | 'light' | 'dark'. */
+export function setTheme(id) {
+  if (!THEMES.some((t) => t.id === id)) return;
+  setSetting('theme', id);
+  applyTheme();
+  refreshPage();
+}
+
+/** 설정 → 보기 방식: 'newView' (새로운 음악) or 'recsView' (추천곡) → 'tile' | 'list'. */
+export function setViewStyle(name, id) {
+  if (!['newView', 'recsView'].includes(name) || !['tile', 'list'].includes(id)) return;
+  setSetting(name, id);
+  if (name === 'newView') renderNewMusic();
+  else renderRecList();
   refreshPage();
 }
 

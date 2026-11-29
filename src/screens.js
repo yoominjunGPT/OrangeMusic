@@ -1,10 +1,25 @@
 import { addToQueue, saveTrack } from './player.js';
 import { api, toast } from './spotify/auth.js';
 import { IC, SCR, backLib, openLib, renderCats } from './ui/controls.js';
-import { art, artistNames, esc, shelf, song, tile } from './ui/render.js';
+import { albumRow, art, artistNames, esc, shelf, song, tile } from './ui/render.js';
 import { $, $$ } from './utils/dom.js';
 import { state } from './state.js';
 import { myNewReleases } from './features/library.js';
+import { settings } from './settings.js';
+
+let newAlbums = null; // last "내 아티스트의 새 앨범" result
+
+/** 새로운 음악 tab: tiles or a list, depending on 설정 → 보기 방식. */
+export function renderNewMusic() {
+  const box = $('#newGrid');
+  if (!box || !newAlbums) return;
+  const list = settings.newView === 'list';
+  box.classList.toggle('list', list);
+  box.classList.toggle('grid', !list);
+  box.innerHTML =
+    newAlbums.map((x) => (list ? albumRow(x) : tile(x, 'album'))).join('') ||
+    '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
+}
 
 export async function loadHome() {
   const S = (p) =>
@@ -46,9 +61,8 @@ export async function loadHome() {
       .slice(0, 12)
       .map((x) => shelf(x, 'album'))
       .join('') || '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
-  $('#newGrid').innerHTML =
-    ns.map((x) => tile(x, 'album')).join('') ||
-    '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
+  newAlbums = ns;
+  renderNewMusic();
   // The big cards at the top of 홈 are built by pages/home-picks.js (recommendations).
   // 추천 플레이리스트 (featured 종료 시 검색으로 대체)
   let ps = bad(pr) ? [] : pr.playlists?.items || [],
