@@ -10,6 +10,15 @@
  */
 export const SPOTIFY_CLIENT_ID = '87770f92c4c549138d7811f26d8b98a9';
 
+/**
+ * Backup Client ID (a second app in the Spotify dashboard). When the main one keeps getting
+ * "Too many requests", the app switches to this one, and back to the main one after
+ * BACKUP_CLIENT_HOURS. Also public by design. '' turns the backup off.
+ * The backup app needs the same Redirect URIs, APIs and User Management entries.
+ */
+export const SPOTIFY_BACKUP_CLIENT_ID = '7094617a2ee248e79466104543810e3f';
+export const BACKUP_CLIENT_HOURS = 12;
+
 /** Spotify permissions requested at login. */
 export const SPOTIFY_SCOPES = [
   'user-read-private',

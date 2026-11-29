@@ -8,7 +8,15 @@ import { refreshLyricsTranslation } from '../now-playing/lyrics.js';
 import { startWebPlayback, stopWebPlayback, webPlaybackStatus } from '../features/web-playback.js';
 import { isPhone, playbackMode, setSetting, settings } from '../settings.js';
 import { openPage, refreshPage, renderNewMusic } from '../screens.js';
-import { api, toast } from '../spotify/auth.js';
+import { api, switchClient, toast } from '../spotify/auth.js';
+import {
+  backupExpired,
+  backupTimeLeft,
+  hasBackup,
+  shortId,
+  usingBackup,
+} from '../spotify/client-keys.js';
+import { BACKUP_CLIENT_HOURS, SPOTIFY_BACKUP_CLIENT_ID, SPOTIFY_CLIENT_ID } from '../config.js';
 import { esc } from '../ui/render.js';
 import { $ } from '../utils/dom.js';
 import { state } from '../state.js';
@@ -144,6 +152,30 @@ function renderSettings(box) {
       ],
       { title: '데이터', foot: '청취 기록은 이 기기에만 저장돼요.' },
     ) +
+    (hasBackup()
+      ? group(
+          [
+            customRow(
+              `<span>사용 중인 키</span><small>${
+                usingBackup()
+                  ? `예비 키 (${esc(shortId(SPOTIFY_BACKUP_CLIENT_ID))}) · ${
+                      backupExpired()
+                        ? '곧 기본 키로 돌아가요'
+                        : `${backupTimeLeft()} 뒤 기본 키로 돌아가요`
+                    }`
+                  : `기본 키 (${esc(shortId(SPOTIFY_CLIENT_ID))})`
+              }</small>`,
+            ),
+            usingBackup()
+              ? navRow({ label: '기본 키로 돌아가기', onclick: "setClientKey('main')" })
+              : navRow({ label: '예비 키로 바꾸기', onclick: "setClientKey('backup')" }),
+          ],
+          {
+            title: 'Spotify 연결 키',
+            foot: `"Too many requests"가 계속 나오면 자동으로 예비 키로 바뀌어요. 안 바뀌면 여기서 직접 바꿀 수 있어요. 예비 키는 ${BACKUP_CLIENT_HOURS}시간 뒤 기본 키로 돌아가고, 바꿀 때마다 Spotify 로그인 화면을 잠깐 거쳐요.`,
+          },
+        )
+      : '') +
     group(
       state.token
         ? [navRow({ label: '로그아웃', onclick: 'logout()', tone: 'danger' })]
@@ -166,6 +198,17 @@ export function toggleSetting(name) {
   setSetting(name, !settings[name]);
   if (name === 'translate') refreshLyricsTranslation();
   if (name === 'friendsOnHome') refreshFriendsHome();
+  refreshPage();
+}
+
+/** 설정 → Spotify 연결 키: 'backup' or 'main'. Signs in again with that Client ID. */
+export function setClientKey(which) {
+  const backup = which === 'backup';
+  if (backup === usingBackup()) return;
+  switchClient(
+    backup,
+    backup ? '예비 키로 바꿀게요. Spotify 로그인 화면을 잠깐 거쳐요' : '기본 키로 돌아갈게요',
+  );
   refreshPage();
 }
 

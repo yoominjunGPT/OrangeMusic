@@ -70,6 +70,7 @@ Object.assign(window, {
   setLyricSize: settingsPage.setLyricSize,
   setViewStyle: settingsPage.setViewStyle,
   setTheme: settingsPage.setTheme,
+  setClientKey: settingsPage.setClientKey,
   setSleepTimer: settingsPage.setSleepTimer,
   saveCrossfadeCode: settingsPage.saveCrossfadeCode,
   clearListeningHistory: settingsPage.clearListeningHistory,
