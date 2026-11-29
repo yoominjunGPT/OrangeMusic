@@ -39,15 +39,32 @@ function uniqueById(tracks) {
   return tracks.filter((t) => t?.id && !seen.has(t.id) && seen.add(t.id));
 }
 
-/** Songs by one artist (search works in Spotify's development mode). */
+/** Songs by one artist (search works in Spotify's development mode; max 10 results). */
 async function artistTracks(artist, limit = 10) {
-  const r = await safe(
-    api(
-      '/search?' +
-        new URLSearchParams({ q: `artist:"${artist.name}"`, type: 'track', limit: String(limit) }),
-    ),
-  );
-  return (r.tracks?.items || []).filter((t) => t?.artists?.some((a) => a.id === artist.id));
+  const find = async (q) => {
+    const r = await safe(
+      api(
+        '/search?' + new URLSearchParams({ q, type: 'track', limit: String(Math.min(limit, 10)) }),
+      ),
+    );
+    return (r.tracks?.items || []).filter((t) => t?.artists?.some((a) => a.id === artist.id));
+  };
+  const list = await find(`artist:"${artist.name}"`);
+  // Some names (symbols, very short names) do not work with the artist: filter.
+  return list.length ? list : find(artist.name);
+}
+
+/** Artists that appear most in a list of tracks (most frequent first). */
+function artistsOf(tracks) {
+  const count = new Map();
+  for (const t of tracks)
+    for (const a of t?.artists || []) {
+      if (!a?.id) continue;
+      const c = count.get(a.id) || { artist: a, n: 0 };
+      c.n++;
+      count.set(a.id, c);
+    }
+  return [...count.values()].sort((x, y) => y.n - x.n).map((c) => c.artist);
 }
 
 /** Time-of-day mood: label, playlist search words and card colours. */
@@ -94,22 +111,51 @@ export function currentMood(hour = new Date().getHours()) {
 }
 
 async function build() {
-  const [topA, topT, saved] = await Promise.all([
+  const [topA, topT, saved, recent] = await Promise.all([
     safe(api('/me/top/artists?time_range=short_term&limit=10')),
     safe(api('/me/top/tracks?time_range=short_term&limit=30')),
     safe(api('/me/tracks?limit=50')),
+    safe(api('/me/player/recently-played?limit=50')),
   ]);
-  let artists = (topA.items || []).filter((a) => a?.id);
-  if (artists.length < 3) {
-    const more = await safe(api('/me/top/artists?time_range=medium_term&limit=10'));
-    artists = uniqueById([...artists, ...(more.items || [])]);
-  }
-  const topTracks = (topT.items || []).filter((t) => t?.id);
+  let topTracks = (topT.items || []).filter((t) => t?.id);
   const liked = (saved.items || []).map((x) => x.track).filter((t) => t?.id);
+  const recentTracks = (recent.items || []).map((x) => x.track).filter((t) => t?.id);
+
+  // Seeds, best first. New or quiet accounts often have no "top" data yet (Spotify needs
+  // a few weeks of listening), so fall back to longer ranges, followed artists, and the
+  // artists of recently played and liked songs.
+  let artists = (topA.items || []).filter((a) => a?.id);
+  if (artists.length < 5) {
+    const [mid, long, follow] = await Promise.all([
+      safe(api('/me/top/artists?time_range=medium_term&limit=10')),
+      safe(api('/me/top/artists?time_range=long_term&limit=10')),
+      safe(api('/me/following?type=artist&limit=20')),
+    ]);
+    artists = uniqueById([
+      ...artists,
+      ...(mid.items || []),
+      ...(follow.artists?.items || []),
+      ...(long.items || []),
+    ]);
+  }
+  if (!topTracks.length) {
+    const mid = await safe(api('/me/top/tracks?time_range=medium_term&limit=30'));
+    topTracks = (mid.items || []).filter((t) => t?.id);
+  }
+  const localRecent = plays()
+    .slice(0, 200)
+    .map((p) => ({ id: p.artistId, name: (p.artist || '').split(', ')[0] }))
+    .filter((a) => a.id && a.name);
+  artists = uniqueById([
+    ...artists,
+    ...artistsOf([...recentTracks, ...liked, ...topTracks]),
+    ...localRecent,
+  ]).filter((a) => a?.name);
 
   // Songs you already know well are not "recommendations".
   const known = new Set([
     ...topTracks.map((t) => t.id),
+    ...recentTracks.map((t) => t.id),
     ...plays()
       .slice(0, 400)
       .map((p) => p.id),
@@ -118,14 +164,20 @@ async function build() {
   const fresh = perArtist.map((list) => shuffle(list.filter((t) => !known.has(t.id))).slice(0, 5));
   const forgottenLikes = shuffle(liked.filter((t) => !known.has(t.id))).slice(0, 10);
   let tracks = uniqueById(interleave([...fresh, forgottenLikes])).slice(0, 50);
-  if (tracks.length < 10)
-    tracks = uniqueById([...tracks, ...shuffle([...topTracks, ...liked])]).slice(0, 50);
+  // Not enough new songs: fill up with songs from those artists you have heard, then your
+  // own favourites, so the list is never empty while you have any listening history.
+  if (tracks.length < 20)
+    tracks = uniqueById([
+      ...tracks,
+      ...shuffle(perArtist.flat()),
+      ...shuffle([...topTracks, ...liked, ...recentTracks]),
+    ]).slice(0, 50);
 
   return {
     at: Date.now(),
     artists,
     tracks,
-    mix: uniqueById(shuffle([...topTracks, ...liked])).slice(0, 50),
+    mix: uniqueById(shuffle([...topTracks, ...liked, ...recentTracks])).slice(0, 50),
   };
 }
 
@@ -134,7 +186,11 @@ export function recommendations(force = false) {
   if (!force && cache && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache);
   if (building) return building;
   building = build()
-    .then((r) => (cache = r))
+    .then((r) => {
+      // An empty result (e.g. Spotify was busy) is not kept, so the next try asks again.
+      cache = r.tracks.length ? r : null;
+      return r;
+    })
     .finally(() => (building = null));
   return building;
 }

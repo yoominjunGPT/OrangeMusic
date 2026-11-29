@@ -266,8 +266,18 @@ async function renderDetail(type, id) {
       x = await api('/' + path + '/' + id);
     let tracks = [];
     if (type === 'artist') {
-      let r = await api('/artists/' + id + '/top-tracks?market=KR');
-      tracks = r.tracks || [];
+      // /top-tracks was removed for development-mode apps (Feb 2026): fall back to search.
+      try {
+        tracks = (await api('/artists/' + id + '/top-tracks?market=KR')).tracks || [];
+      } catch {
+        tracks = [];
+      }
+      if (!tracks.length) {
+        const r = await api(
+          '/search?' + new URLSearchParams({ q: `artist:"${x.name}"`, type: 'track', limit: '10' }),
+        );
+        tracks = (r.tracks?.items || []).filter((t) => t?.artists?.some((a) => a.id === id));
+      }
     } else if (type === 'album') {
       let r = await api('/albums/' + id + '/tracks?limit=50&market=KR');
       tracks = (r.items || []).map((t) => ({
