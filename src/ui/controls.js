@@ -56,6 +56,12 @@ export const IC = {
     '<path d="M12 12c2-3 3.5-4 5.2-4a4 4 0 0 1 0 8c-1.7 0-3.2-1-5.2-4Zm0 0c-2-3-3.5-4-5.2-4a4 4 0 0 0 0 8c1.7 0 3.2-1 5.2-4Z"/>',
   ),
   mix: st('<circle cx="8.5" cy="12" r="4"/><circle cx="15.5" cy="12" r="4" fill="currentColor"/>'),
+  viewTiles: fl(
+    '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+  ),
+  viewList: st(
+    '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.6"/>',
+  ),
   grip: st('<path d="M5 9h14M5 12h14M5 15h14"/>'),
   plus: st('<path d="M12 5v14M5 12h14"/>'),
   recs: fl(

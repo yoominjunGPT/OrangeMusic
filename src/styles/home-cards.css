@@ -321,3 +321,40 @@
 .albumrow .songart {
   border-radius: 6px;
 }
+
+/* Tile / list toggle next to the 새로운 음악 and 추천곡 headings */
+.viewtog {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
+}
+.heading .headbtn + .viewtog {
+  margin-left: 12px;
+}
+.viewtog button {
+  width: 32px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--secondary);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.viewtog button svg {
+  width: 18px;
+  height: 18px;
+}
+.viewtog button.on {
+  background: var(--bg2);
+  color: var(--red);
+  box-shadow: 0 1px 4px #0000001f;
+}
+:root.dark .viewtog button.on {
+  background: #636366;
+  color: #fff;
+}
