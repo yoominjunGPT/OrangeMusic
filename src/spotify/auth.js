@@ -148,25 +148,61 @@ export async function refreshToken() {
   }
 }
 
+/*
+ * Development-mode Spotify apps get a small request budget. Many requests at once (home,
+ * 새 앨범, 추천곡 all load together) can be answered with 429 "Too Many Requests", which used to
+ * make whole sections come back empty. So: at most 4 requests run at a time, and a 429 is
+ * retried after the wait Spotify asks for (Retry-After), up to 3 times.
+ */
+const MAX_PARALLEL = 4;
+let running = 0;
+const waiting = [];
+async function slot() {
+  if (running >= MAX_PARALLEL) await new Promise((r) => waiting.push(r));
+  running++;
+}
+function release() {
+  running--;
+  waiting.shift()?.();
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function api(path, method = 'GET', body) {
   if (state.token && Date.now() > state.expires - 30000) await refreshToken();
   if (!state.token || Date.now() > state.expires) throw Error('Spotify 로그인이 필요해요.');
-  let r = await fetch('https://api.spotify.com/v1' + path, {
-    method,
-    headers: {
-      Authorization: 'Bearer ' + state.token,
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (r.status === 204) return null;
-  let j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const err = Error(j.error?.message || 'Spotify API 오류 ' + r.status);
-    err.status = r.status;
-    throw err;
+  for (let attempt = 0; ; attempt++) {
+    await slot();
+    let r;
+    try {
+      r = await fetch('https://api.spotify.com/v1' + path, {
+        method,
+        headers: {
+          Authorization: 'Bearer ' + state.token,
+          'Content-Type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } finally {
+      release();
+    }
+    if (r.status === 429 && attempt < 3) {
+      const wait = Math.min(Number(r.headers.get('Retry-After')) || 2 ** attempt, 8);
+      await sleep(wait * 1000 + Math.random() * 300);
+      continue;
+    }
+    if (r.status === 204) return null;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = Error(
+        r.status === 429
+          ? 'Spotify 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
+          : j.error?.message || 'Spotify API 오류 ' + r.status,
+      );
+      err.status = r.status;
+      throw err;
+    }
+    return j;
   }
-  return j;
 }
 
 export async function callback() {

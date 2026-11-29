@@ -84,7 +84,10 @@ export async function renderHomePicks() {
   let rec;
   try {
     rec = await recommendations();
-  } catch {
+  } catch (e) {
+    const list = $('#recList');
+    if (list)
+      list.innerHTML = `<div class="empty">추천곡을 불러오지 못했어요.<br><small>${esc(e.message)}</small><button class="primary loginbtn" onclick="refreshRecs()">다시 시도</button></div>`;
     return;
   }
   cards = [];
@@ -133,7 +136,8 @@ export async function renderHomePicks() {
     }),
   ];
   if (top[0]) {
-    const pics = top
+    const withPhoto = top.filter((a) => a.images?.length);
+    const pics = (withPhoto.length ? withPhoto : top)
       .slice(0, 3)
       .map((a, i) => `<img class="pc pc${i}" src="${esc(art(a))}" alt="" loading="lazy">`)
       .join('');
@@ -180,7 +184,7 @@ export function renderRecList() {
   box.classList.toggle('list', !tiles);
   if (!recTracks.length) {
     box.innerHTML =
-      '<div class="empty">추천할 곡을 찾지 못했어요. Spotify에서 노래를 조금 더 들어 보세요.</div>';
+      '<div class="empty">추천할 곡을 찾지 못했어요.<br><small>Spotify에서 노래를 몇 곡 듣거나 좋아요를 누른 뒤 다시 시도해 보세요.</small><button class="primary loginbtn" onclick="refreshRecs()">다시 시도</button></div>';
     return;
   }
   box.innerHTML = recTracks
@@ -191,8 +195,9 @@ export function renderRecList() {
       return `<div class="song"><img class="songart" src="${esc(art(t))}" alt="" loading="lazy" onclick="playRec(${i})"><div class="songmeta" onclick="playRec(${i})"><b>${esc(t.name)}${explicit}</b><small>${esc(artistNames(t))}${t.album?.name ? ' · ' + esc(t.album.name) : ''}</small></div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
     })
     .join('');
+  const who = userName();
   $('#recSub').textContent =
-    `${userName()}님이 많이 듣는 아티스트의 안 들어본 곡과 잊고 있던 좋아요 곡 ${recTracks.length}곡을 골랐어요.`;
+    `${who === '나' ? '내가' : who + '님이'} 많이 듣는 아티스트의 곡과 좋아하는 곡 중에서 ${recTracks.length}곡을 골랐어요.`;
 }
 
 /** "모두 재생" / "새로 고르기" buttons of the 추천곡 section. */
