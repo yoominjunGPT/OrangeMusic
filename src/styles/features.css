@@ -549,6 +549,35 @@
   color: #ffffffb3;
 }
 
+/* Heart (즐겨찾기) next to ••• on the now-playing screen: always visible. */
+.now .rb.star {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+/* (lyrics mode keeps its own smaller title layout) */
+.now:not(.lyr) .nowtext {
+  width: calc(100% - 86px);
+}
+.now .rb.star svg {
+  width: 19px;
+  height: 19px;
+}
+.now .rb.star.on {
+  color: #ff2d55;
+  background: #ffffffe6;
+}
+
+/* 추천곡 tab */
+.recbtns {
+  max-width: none;
+  margin: 4px 0 6px;
+}
+.recbtns .primary svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* ===================================================================
    가로 재생 화면 (Aria's wide layout)
    Wide window, tablet, or a phone turned sideways: artwork + controls on the left,

@@ -4,6 +4,7 @@ import { IC, SCR, backLib, openLib, renderCats } from './ui/controls.js';
 import { art, artistNames, esc, shelf, song, tile } from './ui/render.js';
 import { $, $$ } from './utils/dom.js';
 import { state } from './state.js';
+import { myNewReleases } from './features/library.js';
 
 export async function loadHome() {
   const S = (p) =>
@@ -14,11 +15,9 @@ export async function loadHome() {
         }),
       ),
     bad = (v) => !v || v.__err;
-  const [rr, pr, nr, fr, tr] = await Promise.all([
+  const [rr, pr, tr] = await Promise.all([
     S(api('/me/player/recently-played?limit=50')),
     S(api('/browse/featured-playlists?limit=12&market=KR')),
-    S(api('/browse/new-releases?limit=24&market=KR')),
-    S(api('/me/following?type=artist&limit=20')),
     S(api('/me/top/tracks?limit=10&time_range=short_term')),
   ]);
   if (rr.__err) toast('최근 재생을 불러오지 못했어요: ' + rr.__err);
@@ -40,16 +39,16 @@ export async function loadHome() {
   $('#recentShelf').innerHTML = ra.length
     ? ra.map((x) => shelf(x, 'album')).join('')
     : '<div class="empty">최근 재생한 음악이 없어요.</div>';
-  // 새 앨범
-  const ns = (nr.albums?.items || []).filter((x) => x && x.id);
+  // 새 앨범: 내가 많이 듣거나 팔로우한 아티스트의 새 앨범·싱글 (최신순)
+  const ns = await myNewReleases(24).catch(() => []);
   $('#newShelf').innerHTML =
     ns
-      .slice(0, 10)
+      .slice(0, 12)
       .map((x) => shelf(x, 'album'))
-      .join('') || '<div class="empty">새 앨범을 불러올 수 없어요.</div>';
+      .join('') || '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
   $('#newGrid').innerHTML =
     ns.map((x) => tile(x, 'album')).join('') ||
-    '<div class="empty">새 앨범을 불러올 수 없어요.</div>';
+    '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
   // The big cards at the top of 홈 are built by pages/home-picks.js (recommendations).
   // 추천 플레이리스트 (featured 종료 시 검색으로 대체)
   let ps = bad(pr) ? [] : pr.playlists?.items || [],
@@ -87,22 +86,6 @@ export async function loadHome() {
     '<div class="empty">추천 플레이리스트를 불러올 수 없어요.' +
       (perr ? '<br><small>' + esc(perr) + '</small>' : '') +
       '</div>';
-  // 팔로우한 아티스트의 새 릴리스
-  const ars = (fr.artists?.items || []).slice(0, 12);
-  const als = (
-    await Promise.all(
-      ars.map((a) =>
-        S(api('/artists/' + a.id + '/albums?include_groups=album,single&market=KR&limit=3')),
-      ),
-    )
-  ).flatMap((r) => r.items || []);
-  seen = {};
-  const fa = als
-    .filter((x) => x && x.id && !seen[x.id] && (seen[x.id] = 1))
-    .sort((a, b) => (b.release_date || '').localeCompare(a.release_date || ''))
-    .slice(0, 12);
-  $('#newFollowed').innerHTML = fa.map((x) => tile(x, 'album')).join('');
-  $('#secFollowed').hidden = !fa.length;
   // 요즘 자주 듣는 곡
   const tt = (tr.items || []).filter((x) => x && x.id);
   $('#newTop').innerHTML = tt.map(song).join('');

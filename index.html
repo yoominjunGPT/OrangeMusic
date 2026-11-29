@@ -18,7 +18,6 @@
 <section class="screen active" id="screen-home">
  <div class="titlebar"><h1>홈</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
  <div class="shelf picks gate" id="topPicks"><div class="pcard" style="--c1:#fa243c;--c2:#ff7a59" role="button" tabindex="0" onclick="connectSpotify()"><span class="pmark"><i></i>Music</span><div class="pbody"><svg class="pstar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg></div><div class="pcap"><small>Orange Music 추천</small><b>오늘의 음악을 발견하세요.</b><span>Spotify로 로그인하고 시작하세요.</span></div></div></div>
- <div id="secRecs" hidden><div class="heading sep"><h2>추천곡</h2><button class="textbtn headbtn" onclick="refreshRecs()">새로 고르기</button><button class="textbtn headbtn" onclick="playAllRecs()">모두 재생</button></div><div class="list" id="recList"></div></div>
  <div id="secFriends" hidden><div class="heading link sep" role="button" tabindex="0" onclick="openFriends()"><h2 id="secFriendsTitle">친구가 듣는 중</h2><i class="chev"></i></div><div class="shelf" id="friendShelf"></div></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('library')"><h2>최근 재생</h2><i class="chev"></i></div><div class="shelf gate" id="recentShelf"><div class="empty">Spotify에 로그인하면 최근 재생한 음악이 표시돼요.<button class="primary loginbtn" onclick="connectSpotify()">Spotify로 로그인</button></div></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('new')"><h2>추천 플레이리스트</h2><i class="chev"></i></div><div class="shelf gate" id="featuredShelf"></div>
@@ -27,10 +26,17 @@
 
 <section class="screen" id="screen-new">
  <div class="titlebar"><h1>새로운 음악</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
- <div class="heading"><h2>새 앨범 및 싱글</h2></div><div class="grid gate" id="newGrid"></div>
- <div id="secFollowed" hidden><div class="heading sep"><h2>팔로우한 아티스트의 새 릴리스</h2></div><div class="grid gate" id="newFollowed"></div></div>
- <div id="secTop" hidden><div class="heading sep"><h2>요즘 자주 듣는 곡</h2></div><div class="list gate" id="newTop"></div></div>
+ <div class="heading"><h2>내 아티스트의 새 앨범 및 싱글</h2></div><div class="grid gate" id="newGrid"></div>
+  <div id="secTop" hidden><div class="heading sep"><h2>요즘 자주 듣는 곡</h2></div><div class="list gate" id="newTop"></div></div>
  <div class="heading sep"><h2>추천 플레이리스트</h2></div><div class="grid gate" id="newPlaylists"></div>
+</section>
+
+<section class="screen" id="screen-recs">
+ <div class="titlebar"><h1>추천곡</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
+ <p class="pagesub" id="recSub">많이 듣는 아티스트의 안 들어본 곡과 잊고 있던 좋아요 곡을 골랐어요.</p>
+ <div class="btns recbtns"><button class="primary" onclick="playAllRecs()"><i data-ic="play"></i>재생</button><button class="primary" onclick="shuffleRecs()"><i data-ic="shuffle"></i>임의 재생</button></div>
+ <div class="heading"><h2>나를 위한 추천곡</h2><button class="textbtn headbtn" onclick="refreshRecs()">새로 고르기</button></div>
+ <div class="list gate" id="recList"><div class="empty"><b>Spotify로 로그인</b>로그인하면 이 계정에 맞춘 추천곡을 보여 드려요.<button class="primary loginbtn" onclick="connectSpotify()">Spotify로 로그인</button></div></div>
 </section>
 
 <section class="screen" id="screen-library">
@@ -63,6 +69,7 @@
  <nav class="tabs glass" id="tabs">
   <button class="active" data-screen="home" onclick="go('home')"><i data-ic="home"></i><span class="tl">홈</span></button>
   <button data-screen="new" onclick="go('new')"><i data-ic="new"></i><span class="tl">새로운 음악</span></button>
+  <button data-screen="recs" onclick="go('recs')"><i data-ic="recs"></i><span class="tl">추천곡</span></button>
   <button data-screen="library" onclick="go('library')"><i data-ic="library"></i><span class="tl">보관함</span></button>
  </nav>
  <button class="searchbtn glass" data-screen="search" onclick="go('search')" aria-label="검색"><i data-ic="search"></i></button>
@@ -82,7 +89,7 @@
    </div></div>
    <div class="lyv" id="lyricsView"><div class="lyscroll" id="lyScroll"><div id="lyricsLines"><div class="lyricnone">가사를 불러오는 중…</div></div></div></div>
    <div class="artwrap"><img class="nowart ph" id="nowArt" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div>
-   <div class="nowinfo"><div class="nowtext"><h2 id="nowTitle">Orange Music</h2><p id="nowArtist">Spotify 연결 대기</p></div><button class="rb star" id="nowStar" data-ic="star" onclick="toggleSaveCurrent()" aria-label="좋아요"></button><button class="rb" data-ic="dots" onclick="nowMenu()" aria-label="더 보기"></button></div>
+   <div class="nowinfo"><div class="nowtext"><h2 id="nowTitle">Orange Music</h2><p id="nowArtist">Spotify 연결 대기</p></div><button class="rb star" id="nowStar" data-ic="heart" onclick="toggleSaveCurrent()" aria-label="즐겨찾기에 추가" aria-pressed="false"></button><button class="rb" data-ic="dots" onclick="nowMenu()" aria-label="더 보기"></button></div>
    <div class="ctls"><div class="sl" id="seekSl"><div class="track"><div class="fill"></div></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"></div><div class="times"><span id="elapsed">0:00</span><span id="duration">-0:00</span></div>
    <div class="transport"><button data-ic="prev" onclick="previousTrack()" aria-label="이전 곡"></button><button class="bigplay" id="nowPlay" onclick="togglePlayback()" aria-label="재생/일시정지"></button><button data-ic="next" onclick="nextTrack()" aria-label="다음 곡"></button></div>
    <div class="volume"><span data-ic="vol0"></span><div class="sl" id="volSl" style="--p:60%"><div class="track"><div class="fill"></div></div><input type="range" min="0" max="100" value="60" aria-label="볼륨"></div><span data-ic="vol1"></span></div>
