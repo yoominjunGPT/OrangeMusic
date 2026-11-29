@@ -31,7 +31,7 @@
 
 <section class="screen" id="screen-new">
  <div class="titlebar"><h1>새로운 음악</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
- <div class="heading"><h2>내 아티스트의 새 앨범 및 싱글</h2></div><div class="grid gate" id="newGrid"></div>
+ <div class="heading"><h2>내 아티스트의 새 앨범 및 싱글</h2><div class="viewtog" role="group" aria-label="보기 방식"><button data-view="newView:tile" data-ic="viewTiles" onclick="setViewStyle('newView','tile')" aria-label="타일로 보기"></button><button data-view="newView:list" data-ic="viewList" onclick="setViewStyle('newView','list')" aria-label="리스트로 보기"></button></div></div><div class="grid gate" id="newGrid"></div>
   <div id="secTop" hidden><div class="heading sep"><h2>요즘 자주 듣는 곡</h2></div><div class="list gate" id="newTop"></div></div>
  <div class="heading sep"><h2>추천 플레이리스트</h2></div><div class="grid gate" id="newPlaylists"></div>
 </section>
@@ -40,7 +40,7 @@
  <div class="titlebar"><h1>추천곡</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
  <p class="pagesub" id="recSub">많이 듣는 아티스트의 안 들어본 곡과 잊고 있던 좋아요 곡을 골랐어요.</p>
  <div class="btns recbtns"><button class="primary" onclick="playAllRecs()"><i data-ic="play"></i>재생</button><button class="primary" onclick="shuffleRecs()"><i data-ic="shuffle"></i>임의 재생</button></div>
- <div class="heading"><h2>나를 위한 추천곡</h2><button class="textbtn headbtn" onclick="refreshRecs()">새로 고르기</button></div>
+ <div class="heading"><h2>나를 위한 추천곡</h2><button class="textbtn headbtn" onclick="refreshRecs()">새로 고르기</button><div class="viewtog" role="group" aria-label="보기 방식"><button data-view="recsView:tile" data-ic="viewTiles" onclick="setViewStyle('recsView','tile')" aria-label="타일로 보기"></button><button data-view="recsView:list" data-ic="viewList" onclick="setViewStyle('recsView','list')" aria-label="리스트로 보기"></button></div></div>
  <div class="list gate" id="recList"><div class="empty"><b>Spotify로 로그인</b>로그인하면 이 계정에 맞춘 추천곡을 보여 드려요.<button class="primary loginbtn" onclick="connectSpotify()">Spotify로 로그인</button></div></div>
 </section>
 

@@ -183,7 +183,18 @@ export function setViewStyle(name, id) {
   setSetting(name, id);
   if (name === 'newView') renderNewMusic();
   else renderRecList();
+  paintViewToggles();
   refreshPage();
+}
+
+/** Highlight the chosen button of the tile/list toggles on 새로운 음악 and 추천곡. */
+export function paintViewToggles() {
+  document.querySelectorAll('.viewtog button[data-view]').forEach((b) => {
+    const [name, id] = b.dataset.view.split(':');
+    const on = settings[name] === id;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
 }
 
 export function setLyricSize(id) {

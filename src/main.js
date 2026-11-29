@@ -85,6 +85,7 @@ Object.assign(window, {
 });
 
 settingsPage.applyLyricSize();
+settingsPage.paintViewToggles();
 
 // Startup: run each module's setup in the original order.
 auth.setup();
