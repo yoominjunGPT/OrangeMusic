@@ -2002,7 +2002,7 @@ i[data-ic] {
   font-weight: 600;
 }
 .lyricline {
-  font-size: calc(30 * var(--u));
+  font-size: calc(30 * var(--u) * var(--lys, 1));
   line-height: 1.2;
   font-weight: 700;
   color: #fff;

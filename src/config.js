@@ -23,4 +23,6 @@ export const SPOTIFY_SCOPES = [
   'user-follow-read',
   'playlist-read-private',
   'playlist-read-collaborative',
+  // Play inside the browser (Web Playback SDK, from Aria).
+  'streaming',
 ].join(' ');

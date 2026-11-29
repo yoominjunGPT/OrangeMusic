@@ -2,6 +2,7 @@ import { loadLyrics } from './lyrics.js';
 import { layoutVars, setTheme } from '../ui/controls.js';
 import { $ } from '../utils/dom.js';
 import { state } from '../state.js';
+import { isWide } from './layout.js';
 
 const REDUCE = matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -478,7 +479,13 @@ export function armIdle() {
   const n = $('#nowPlaying');
   clearTimeout(state.idleT);
   n.classList.remove('idle');
-  if (n.classList.contains('lyr') && n.classList.contains('show') && state.nowMode === 'lyrics')
+  // Wide layout keeps the controls visible next to the lyrics, so it never goes idle.
+  if (
+    n.classList.contains('lyr') &&
+    n.classList.contains('show') &&
+    state.nowMode === 'lyrics' &&
+    !isWide()
+  )
     state.idleT = setTimeout(() => {
       if ($('#nowPlaying .sl.press')) return armIdle();
       n.classList.add('idle');

@@ -3,6 +3,7 @@ import { loadCategories, loadHome, loadLibrary } from '../screens.js';
 import { api, toast } from '../spotify/auth.js';
 import { $$ } from '../utils/dom.js';
 import { state } from '../state.js';
+import { syncHistory } from '../features/history.js';
 
 export function art(x) {
   return (
@@ -75,7 +76,10 @@ export function song(x, opts) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function waitImgs(els, ms = 8000) {
-  const imgs = els.flatMap((e) => [...e.querySelectorAll('img')]).filter((i) => !i.complete);
+  // Lazy images below the fold only load when scrolled to, so don't wait for them.
+  const imgs = els
+    .flatMap((e) => [...e.querySelectorAll('img')])
+    .filter((i) => !i.complete && i.loading !== 'lazy');
   return imgs.length
     ? Promise.race([
         Promise.all(
@@ -163,6 +167,8 @@ export async function init() {
     await revealAll();
     await loadDevices();
     await refreshPlayback();
+    window.dispatchEvent(new Event('om:ready'));
+    syncHistory().catch(() => {});
   } catch (e) {
     toast(e.message);
     document.body.classList.remove('boot');

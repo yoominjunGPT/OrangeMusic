@@ -130,7 +130,11 @@ export async function loadCategories() {
   } catch (e) {}
 }
 
-export async function openCategory(id, name) {
+export function openCategory(id, name) {
+  openPage(() => renderCategory(id, name));
+}
+
+async function renderCategory(id, name) {
   go('detail');
   $('#detailContent').innerHTML =
     '<div class="heading"><h1>' +
@@ -260,7 +264,11 @@ export async function searchMusic() {
   }
 }
 
-export async function openDetail(type, id) {
+export function openDetail(type, id) {
+  openPage(() => renderDetail(type, id));
+}
+
+async function renderDetail(type, id) {
   go('detail');
   $('#detailContent').innerHTML = '<div class="empty">불러오는 중…</div>';
   try {
@@ -332,7 +340,44 @@ function detailFooter(type, x, tracks) {
   return `<div class="detailfoot">${lines.map(esc).join('<br>')}</div>`;
 }
 
+/* ===== Page stack =====
+   Album, artist, account, stats, friends and settings pages all use the one "detail" screen.
+   Each opened page is a render function on a stack, so "back" returns to the previous page
+   (e.g. 계정 → 청취 통계 → 아티스트 → back → 청취 통계). Switching tabs clears the stack. */
+
+/** Open a new page. `render(box, alive)` fills #detailContent; `alive()` is false once the user left. */
+export function openPage(render) {
+  state.pages.push(render);
+  showPage();
+}
+
+function showPage() {
+  const render = state.pages[state.pages.length - 1];
+  const tok = ++state.pageTok;
+  go('detail');
+  const box = $('#detailContent');
+  box.innerHTML = '<div class="empty">불러오는 중…</div>';
+  Promise.resolve(render(box, () => tok === state.pageTok)).catch((e) => {
+    if (tok === state.pageTok) box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  });
+}
+
+/** Re-render the current page in place (after changing a filter or setting). */
+export function refreshPage({ keepScroll = true } = {}) {
+  if (state.activeScreen !== 'detail' || !state.pages.length) return;
+  const y = scrollY;
+  showPage();
+  if (keepScroll) requestAnimationFrame(() => scrollTo(0, y));
+}
+
+export function pageBack() {
+  state.pages.pop();
+  if (state.pages.length) showPage();
+  else go(state.prevScreen);
+}
+
 export function go(name) {
+  if (name !== 'detail') state.pages = [];
   if (name === 'detail' && state.activeScreen !== 'detail') state.prevScreen = state.activeScreen;
   state.activeScreen = name;
   let tab = name === 'detail' ? state.prevScreen : name;

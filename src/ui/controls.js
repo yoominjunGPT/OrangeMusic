@@ -5,6 +5,7 @@ import { api, showSettings, toast } from '../spotify/auth.js';
 import { esc } from './render.js';
 import { $, $$ } from '../utils/dom.js';
 import { state } from '../state.js';
+import { openDevices } from '../player.js';
 
 const st = (d) => `<svg viewBox="0 0 24 24" class="st">${d}</svg>`,
   fl = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
@@ -57,6 +58,13 @@ export const IC = {
   mix: st('<circle cx="8.5" cy="12" r="4"/><circle cx="15.5" cy="12" r="4" fill="currentColor"/>'),
   grip: st('<path d="M5 9h14M5 12h14M5 15h14"/>'),
   plus: st('<path d="M12 5v14M5 12h14"/>'),
+  chart: st('<path d="M5 20V11M12 20V5M19 20v-6"/>'),
+  friends: st(
+    '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c0-3.2 2.5-5 5.5-5s5.5 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.5 14.2c3 .2 5 1.9 5 4.8"/>',
+  ),
+  gear: st(
+    '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  ),
   person: fl('<circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>'),
   vol0: fl('<path d="M3 9.5v5h3.5l5 4v-13l-5 4z"/>'),
   vol1: fl(
@@ -160,8 +168,7 @@ export function backLib() {
 }
 
 export function showDevice() {
-  let d = state.devices.find((x) => x.is_active);
-  toast(d ? d.name + '에서 재생 중' : '재생 중인 기기가 없어요');
+  openDevices();
 }
 
 async function volTarget() {
@@ -231,6 +238,10 @@ export function layoutVars() {
     off = mob ? Math.min(100, Math.max(0, screen.height - innerHeight)) : 0;
   r.setProperty('--sh', sh + 'px');
   r.setProperty('--off', off + 'px');
+  // Wide/landscape player (styles/features.css): lay out at >= 720px tall, then scale down.
+  const MIN_H = 720;
+  r.setProperty('--npH', Math.max(innerHeight, MIN_H) + 'px');
+  r.setProperty('--npScale', String(Math.min(1, innerHeight / MIN_H)));
 }
 
 export function tint(u) {
