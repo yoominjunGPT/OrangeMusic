@@ -11,6 +11,7 @@ import * as account from './pages/account.js';
 import * as stats from './pages/stats.js';
 import * as friends from './pages/friends.js';
 import * as settingsPage from './pages/settings.js';
+import * as homePicks from './pages/home-picks.js';
 import { startWebPlayback } from './features/web-playback.js';
 
 // Functions called from inline HTML handlers (onclick="...") must be global.
@@ -70,6 +71,11 @@ Object.assign(window, {
   pageBack: screens.pageBack,
   openDevices: player.openDevices,
   pickDevice: player.pickDevice,
+  // 홈: 스테이션·추천 카드, 추천곡
+  openPick: homePicks.openPick,
+  playRec: homePicks.playRec,
+  playAllRecs: homePicks.playAllRecs,
+  refreshRecs: homePicks.refreshRecs,
 });
 
 settingsPage.applyLyricSize();
@@ -88,5 +94,6 @@ setInterval(() => {
 }, 60_000);
 window.addEventListener('om:ready', () => {
   friends.refreshFriendsHome();
+  homePicks.renderHomePicks();
   startWebPlayback();
 });
