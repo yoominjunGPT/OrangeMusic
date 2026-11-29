@@ -1,0 +1,129 @@
+/* ===== Wide screens: computers, tablets and phones held sideways =====
+   The phone layout used to sit in an 820px column in the middle. Now the page uses the
+   width of the screen: more covers per row, bigger cards, wider side margins.
+   (The now-playing screen has its own landscape layout in features.css.) */
+:root {
+  --gut: 20px; /* side margin of the page */
+}
+.app {
+  padding-left: var(--gut);
+  padding-right: var(--gut);
+}
+.shelf {
+  margin-left: calc(-1 * var(--gut));
+  margin-right: calc(-1 * var(--gut));
+  padding-left: var(--gut);
+  padding-right: var(--gut);
+  scroll-padding: 0 var(--gut);
+}
+.list,
+.rows {
+  margin-left: calc(-1 * var(--gut));
+  margin-right: calc(-1 * var(--gut));
+}
+.list > .song,
+.rows > .row {
+  padding-left: var(--gut);
+  padding-right: var(--gut);
+}
+
+/* Landscape phones and small tablets: use the width, keep things compact. */
+@media (min-width: 600px) and (min-aspect-ratio: 4/3) {
+  :root {
+    --gut: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .app {
+    max-width: none;
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .cats {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+}
+
+/* Computers and big tablets. */
+@media (min-width: 1024px) {
+  :root {
+    --gut: clamp(32px, 4vw, 64px);
+  }
+  .app {
+    max-width: 1600px;
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 26px 20px;
+  }
+  .cats {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+  .shelf {
+    grid-auto-columns: 190px;
+    gap: 20px;
+  }
+  .shelf.picks {
+    grid-auto-columns: 270px;
+    gap: 18px;
+  }
+  /* long song lists in two columns, like Apple Music on a Mac */
+  #recList.list,
+  #newGrid.list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  #recList.list > .empty,
+  #newGrid.list > .empty {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1500px) {
+  .shelf.picks {
+    grid-auto-columns: 300px;
+  }
+}
+
+/* The big page titles and the account button are pinned (position: fixed), so they follow
+   the page edge here: --edge = where the page content starts. */
+@media (min-width: 600px) and (min-aspect-ratio: 4/3) {
+  :root {
+    --edge: var(--gut);
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --edge: max(var(--gut), calc(50vw - 800px + var(--gut)));
+  }
+}
+@media (min-width: 600px) and (min-aspect-ratio: 4/3), (min-width: 1024px) {
+  .titlebar h1 {
+    left: var(--edge);
+  }
+  .titlebar .avatar,
+  .titlebar .textbtn {
+    right: var(--edge);
+  }
+  #libBack {
+    left: calc(var(--edge) - 6px);
+  }
+}
+
+/* Phones held sideways (short screens): the mini player sits next to the tab bar on one row,
+   instead of on top of it, so the bottom bar does not cover half the screen. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .bottom:not(.min) .tabs {
+    width: calc(50% - 21px);
+  }
+  .bottom:not(.min) .mini {
+    left: calc(50% + 10px);
+    right: 93px;
+    bottom: calc(var(--tb) + 7px);
+  }
+  .bottom {
+    height: calc(var(--sb) + 100px);
+  }
+  .app {
+    padding-bottom: 120px;
+  }
+}

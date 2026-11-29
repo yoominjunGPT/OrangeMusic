@@ -152,7 +152,7 @@ export function setup() {
     }
     function update() {
       raf = 0;
-      if (matchMedia('(prefers-color-scheme:dark)').matches) {
+      if (document.documentElement.classList.contains('dark')) {
         targets.forEach((t) => paint(t, 0));
         return;
       }

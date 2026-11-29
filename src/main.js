@@ -13,6 +13,9 @@ import * as friends from './pages/friends.js';
 import * as settingsPage from './pages/settings.js';
 import * as homePicks from './pages/home-picks.js';
 import { startWebPlayback } from './features/web-playback.js';
+import { setupTheme } from './theme.js';
+
+setupTheme();
 
 // Functions called from inline HTML handlers (onclick="...") must be global.
 Object.assign(window, {
@@ -65,6 +68,8 @@ Object.assign(window, {
   setPlaybackSetting: settingsPage.setPlaybackSetting,
   toggleSetting: settingsPage.toggleSetting,
   setLyricSize: settingsPage.setLyricSize,
+  setViewStyle: settingsPage.setViewStyle,
+  setTheme: settingsPage.setTheme,
   setSleepTimer: settingsPage.setSleepTimer,
   saveCrossfadeCode: settingsPage.saveCrossfadeCode,
   clearListeningHistory: settingsPage.clearListeningHistory,

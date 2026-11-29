@@ -5,6 +5,8 @@
 const KEY = 'om_settings';
 
 const DEFAULTS = {
+  /** Colours: 'auto' (follow the system), 'light' or 'dark'. */
+  theme: 'auto',
   /** Where songs play: 'auto' (this browser on computers, Spotify app on phones), 'web', 'remote'. */
   playback: 'auto',
   /** Show a Korean translation under foreign lyric lines (Aria). */
@@ -15,6 +17,10 @@ const DEFAULTS = {
   crossfadeCode: '',
   /** Show "friends listening now" on the home screen. */
   friendsOnHome: true,
+  /** How 새로운 음악 shows albums: 'tile' (grid of covers) | 'list' (rows). */
+  newView: 'tile',
+  /** How 추천곡 shows songs: 'list' (rows) | 'tile' (grid of covers). */
+  recsView: 'list',
 };
 
 function load() {

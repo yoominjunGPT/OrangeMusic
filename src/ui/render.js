@@ -55,6 +55,16 @@ export function shelf(x, type = 'album') {
   return `<div class="album ${type}" onclick="openDetail('${type}','${x.id}')"><img class="art ${type}" src="${art(x)}" alt=""><b>${esc(x.name)}</b><small>${esc(type === 'playlist' ? x.owner?.display_name || '플레이리스트' : artistNames(x))}</small></div>`;
 }
 
+/** One album row (list view of 새로운 음악): cover, name, artist · year · type. */
+export function albumRow(x) {
+  const kind =
+    x.album_type === 'single' ? '싱글' : x.album_type === 'compilation' ? '컴필레이션' : '앨범';
+  const meta = [artistNames(x), (x.release_date || '').slice(0, 10).replace(/-/g, '.'), kind]
+    .filter(Boolean)
+    .join(' · ');
+  return `<div class="song albumrow" onclick="openDetail('album','${x.id}')"><img class="songart" src="${art(x)}" alt="" loading="lazy"><div class="songmeta"><b>${esc(x.name)}</b><small>${esc(meta)}</small></div><i class="chev" aria-hidden="true"></i></div>`;
+}
+
 /**
  * One track row. Album pages pass `numbered` (track number instead of artwork) and hide
  * the artist line when it matches the album artist, like Apple Music.

@@ -32,34 +32,37 @@
   --backblur: 12px;
   --phd: #e0e0e0;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000;
-    --bg2: #1c1c1e;
-    --ink: #fff;
-    --secondary: #98989f;
-    --line: #ffffff26;
-    --red: #ff375f;
-    --fill: #7676803d;
-    --shadow: 0 8px 28px #0000008c;
-    --ph: #2c2c2e;
-    --ring: #ffffff1f;
-    --nav: #000000cc;
-    --chev: #636366;
-    --btn: #2c2c2e;
-    --glass: #ffffff0f;
-    --gline: #ffffff2e;
-    --ghi: #ffffff55;
-    --tabink: #e5e5ea;
-    --tabact: #ffffff26;
-    --gshade: #00000040;
-    --glassp: #ffffff29;
-    --backbg: #ffffff2e;
-    --phd: #3a3a3c;
-  }
-  img[src*='placehold.co'] {
-    filter: brightness(0.6);
-  }
+/* Dark colours: on when 설정 → 화면 is 다크, or 자동 and the system is dark (src/theme.js). */
+:root.dark {
+  color-scheme: dark;
+  --bg: #000;
+  --bg2: #1c1c1e;
+  --ink: #fff;
+  --secondary: #98989f;
+  --line: #ffffff26;
+  --red: #ff375f;
+  --fill: #7676803d;
+  --shadow: 0 8px 28px #0000008c;
+  --ph: #2c2c2e;
+  --ring: #ffffff1f;
+  --nav: #000000cc;
+  --chev: #636366;
+  --btn: #2c2c2e;
+  --glass: #ffffff0f;
+  --gline: #ffffff2e;
+  --ghi: #ffffff55;
+  --tabink: #e5e5ea;
+  --tabact: #ffffff26;
+  --gshade: #00000040;
+  --glassp: #ffffff29;
+  --backbg: #ffffff2e;
+  --phd: #3a3a3c;
+}
+:root.dark img[src*='placehold.co'] {
+  filter: brightness(0.6);
+}
+:root.light {
+  color-scheme: light;
 }
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
@@ -2192,8 +2195,8 @@ body.boot .gate,
   pointer-events: none;
   background: linear-gradient(#000000d9, #000000a6 65%, #0000);
 }
-@media (display-mode: standalone) and (prefers-color-scheme: light) {
-  .sbfade {
+@media (display-mode: standalone) {
+  :root:not(.dark) .sbfade {
     display: block;
   }
 }

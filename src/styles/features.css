@@ -114,10 +114,8 @@
     0 0 0 0.5px #0000000a;
   font-weight: 600;
 }
-@media (prefers-color-scheme: dark) {
-  .seg button.on {
-    background: #636366;
-  }
+:root.dark .seg button.on {
+  background: #636366;
 }
 
 /* big numbers */

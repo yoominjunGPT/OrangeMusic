@@ -254,13 +254,14 @@ export async function refreshFriendsHome() {
   }
   try {
     const cf = await loadCrossfade();
-    const list = friendsListening(cf.snapshot);
+    // Only friends who are listening right now; nobody listening → hide the section.
+    const list = friendsListening(cf.snapshot).filter((it) => it.live);
     if (!list.length) {
       sec.hidden = true;
       return;
     }
     items.home = [];
-    $('#secFriendsTitle').textContent = list[0].live ? '친구가 듣는 중' : '친구들의 최근 재생';
+    $('#secFriendsTitle').textContent = '친구가 듣는 중';
     $('#friendShelf').innerHTML = list
       .map(
         (it) =>
