@@ -164,7 +164,7 @@ async function renderFriends(box, alive) {
         .slice(0, 10)
         .map(
           (a) =>
-            `<div class="album artist" onclick="quickSearch('${encodeURIComponent(a.artist).replace(/'/g, '%27')}')"><img class="art artist" src="${esc(a.image || NO_ART)}" alt="" loading="lazy"><b>${esc(a.artist)}</b><small>${a.plays}회 · ${(a.listeners || []).length}명</small></div>`,
+            `<div class="album artist" onclick="quickSearch('${encodeURIComponent(a.artist).replace(/'/g, '%27')}')"><img decoding="async" class="art artist" src="${esc(a.image || NO_ART)}" alt="" loading="lazy"><b>${esc(a.artist)}</b><small>${a.plays}회 · ${(a.listeners || []).length}명</small></div>`,
         )
         .join('')}</div>`,
     );
@@ -228,7 +228,7 @@ async function renderFriend(box, alive, id) {
       `<div class="shelf toprow">${d.topArtists
         .map(
           (a) =>
-            `<div class="album artist" onclick="quickSearch('${encodeURIComponent(a.artist).replace(/'/g, '%27')}')"><img class="art artist" src="${esc(a.image || NO_ART)}" alt="" loading="lazy"><b>${esc(a.artist)}</b><small>${a.plays}회</small></div>`,
+            `<div class="album artist" onclick="quickSearch('${encodeURIComponent(a.artist).replace(/'/g, '%27')}')"><img decoding="async" class="art artist" src="${esc(a.image || NO_ART)}" alt="" loading="lazy"><b>${esc(a.artist)}</b><small>${a.plays}회</small></div>`,
         )
         .join('')}</div>`,
     );
@@ -265,7 +265,7 @@ export async function refreshFriendsHome() {
     $('#friendShelf').innerHTML = list
       .map(
         (it) =>
-          `<div class="album friend" onclick="playFriendSong('home',${add('home', it)})"><div class="fart"><img class="art" src="${esc(it.image || NO_ART)}" alt="" loading="lazy">${it.live ? '<span class="eqb"><i></i><i></i><i></i></span>' : ''}</div><b>${esc(it.track)}</b><small>${esc(it.who)} · ${it.live ? '지금' : timeAgo(it.playedAt)}</small></div>`,
+          `<div class="album friend" onclick="playFriendSong('home',${add('home', it)})"><div class="fart"><img decoding="async" class="art" src="${esc(it.image || NO_ART)}" alt="" loading="lazy">${it.live ? '<span class="eqb"><i></i><i></i><i></i></span>' : ''}</div><b>${esc(it.track)}</b><small>${esc(it.who)} · ${it.live ? '지금' : timeAgo(it.playedAt)}</small></div>`,
       )
       .join('');
     sec.hidden = false;

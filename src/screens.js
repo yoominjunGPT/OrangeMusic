@@ -1,6 +1,6 @@
 import { addToQueue, saveTrack } from './player.js';
 import { api, toast } from './spotify/auth.js';
-import { IC, SCR, backLib, openLib, renderCats } from './ui/controls.js';
+import { IC, SCR, backLib, openLib, quickSearch, renderCats } from './ui/controls.js';
 import { albumRow, art, artistNames, esc, shelf, song, tile } from './ui/render.js';
 import { $, $$ } from './utils/dom.js';
 import { state } from './state.js';
@@ -114,34 +114,39 @@ export async function loadCategories() {
       state.cats = it.map((x) => ({
         name: x.name,
         id: x.id,
+        icon: x.icons?.[0]?.url || '',
       }));
       renderCats();
     }
   } catch (e) {}
 }
 
-export function openCategory(id, name) {
-  openPage(() => renderCategory(id, name));
+// Spotify stopped giving category playlists to apps in development mode (404/403).
+// Once that is seen, categories open as a search right away.
+let categoryListsGone = false;
+
+export async function openCategory(id, name) {
+  if (!categoryListsGone) {
+    try {
+      const r = await api('/browse/categories/' + id + '/playlists?limit=30');
+      const lists = (r?.playlists?.items || []).filter(Boolean);
+      if (lists.length) return openPage(() => renderCategory(name, lists));
+      categoryListsGone = true;
+    } catch (e) {
+      if ([403, 404].includes(e.status)) categoryListsGone = true;
+    }
+  }
+  quickSearch(name);
 }
 
-async function renderCategory(id, name) {
+function renderCategory(name, lists) {
   go('detail');
   $('#detailContent').innerHTML =
     '<div class="heading"><h1>' +
-    decodeURIComponent(name) +
-    '</h1></div><div class="empty">Spotify 카테고리 플레이리스트를 불러오는 중…</div>';
-  try {
-    let r = await api('/browse/categories/' + id + '/playlists?limit=30');
-    let a = r.playlists?.items || [];
-    $('#detailContent').innerHTML =
-      '<div class="heading"><h1>' +
-      decodeURIComponent(name) +
-      '</h1></div><div class="grid">' +
-      a.map((x) => tile(x, 'playlist')).join('') +
-      '</div>';
-  } catch (e) {
-    toast(e.message);
-  }
+    esc(decodeURIComponent(name)) +
+    '</h1></div><div class="grid">' +
+    lists.map((x) => tile(x, 'playlist')).join('') +
+    '</div>';
 }
 
 const libCache = {};
@@ -306,7 +311,7 @@ async function renderDetail(type, id) {
           ? x.owner?.display_name || '플레이리스트'
           : artistNames(x);
     $('#detailContent').innerHTML =
-      `<div class="detailhero ${type}"><img src="${art(x)}" alt=""><h1>${esc(x.name)}</h1><p>${esc(subtitle)}</p><small>${esc(detailMeta(type, x))}</small><div class="btns"><button class="primary" onclick="playContext('${x.uri}')">${IC.play} 재생</button><button class="primary" onclick="playContext('${x.uri}',true)">${IC.shuffle} 임의 재생</button></div></div>${type === 'album' ? '<div class="heading"></div>' : `<div class="heading"><h2>${type === 'artist' ? '인기 노래' : '노래'}</h2></div>`}<div class="list">${
+      `<div class="detailhero ${type}"><img decoding="async" src="${art(x)}" alt=""><h1>${esc(x.name)}</h1><p>${esc(subtitle)}</p><small>${esc(detailMeta(type, x))}</small><div class="btns"><button class="primary" onclick="playContext('${x.uri}')">${IC.play} 재생</button><button class="primary" onclick="playContext('${x.uri}',true)">${IC.shuffle} 임의 재생</button></div></div>${type === 'album' ? '<div class="heading"></div>' : `<div class="heading"><h2>${type === 'artist' ? '인기 노래' : '노래'}</h2></div>`}<div class="list">${
         tracks
           .map((t) => song(t, { numbered: type === 'album', albumArtists: artistNames(x) }))
           .join('') || '<div class="empty">트랙이 없습니다.</div>'
@@ -389,7 +394,11 @@ export function go(name) {
   window.scrollTo({
     top: 0,
   });
-  document.documentElement.style.setProperty('--tf', 1);
+  if (state.lastTf !== 1) {
+    state.lastTf = 1;
+    document.documentElement.style.setProperty('--tf', 1);
+  }
+  state.tf0 = false;
   document.documentElement.classList.remove('tf0');
 }
 

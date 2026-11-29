@@ -48,11 +48,11 @@ export function tile(x, type = 'album') {
         : type === 'playlist'
           ? x.owner?.display_name || '플레이리스트'
           : artistNames(x);
-  return `<div class="tile" onclick="openDetail('${type}','${x.id}')"><img class="${type}" src="${image}" alt=""><b>${esc(x.name)}</b><small>${esc(subtitle)}</small></div>`;
+  return `<div class="tile" onclick="openDetail('${type}','${x.id}')"><img decoding="async" class="${type}" src="${image}" alt=""><b>${esc(x.name)}</b><small>${esc(subtitle)}</small></div>`;
 }
 
 export function shelf(x, type = 'album') {
-  return `<div class="album ${type}" onclick="openDetail('${type}','${x.id}')"><img class="art ${type}" src="${art(x)}" alt=""><b>${esc(x.name)}</b><small>${esc(type === 'playlist' ? x.owner?.display_name || '플레이리스트' : artistNames(x))}</small></div>`;
+  return `<div class="album ${type}" onclick="openDetail('${type}','${x.id}')"><img decoding="async" class="art ${type}" src="${art(x)}" alt=""><b>${esc(x.name)}</b><small>${esc(type === 'playlist' ? x.owner?.display_name || '플레이리스트' : artistNames(x))}</small></div>`;
 }
 
 /** One album row (list view of 새로운 음악): cover, name, artist · year · type. */
@@ -62,7 +62,7 @@ export function albumRow(x) {
   const meta = [artistNames(x), (x.release_date || '').slice(0, 10).replace(/-/g, '.'), kind]
     .filter(Boolean)
     .join(' · ');
-  return `<div class="song albumrow" onclick="openDetail('album','${x.id}')"><img class="songart" src="${art(x)}" alt="" loading="lazy"><div class="songmeta"><b>${esc(x.name)}</b><small>${esc(meta)}</small></div><i class="chev" aria-hidden="true"></i></div>`;
+  return `<div class="song albumrow" onclick="openDetail('album','${x.id}')"><img decoding="async" class="songart" src="${art(x)}" alt="" loading="lazy"><div class="songmeta"><b>${esc(x.name)}</b><small>${esc(meta)}</small></div><i class="chev" aria-hidden="true"></i></div>`;
 }
 
 /**
@@ -76,7 +76,7 @@ export function song(x, opts) {
   const artists = artistNames(t);
   const lead = numbered
     ? `<span class="songnum" onclick="playTrack('${t.uri}')">${t.track_number || ''}</span>`
-    : `<img class="songart" src="${art(t)}" onclick="playTrack('${t.uri}')">`;
+    : `<img decoding="async" class="songart" src="${art(t)}" onclick="playTrack('${t.uri}')">`;
   let sub = esc(artists) + (t.album?.name ? ' · ' + esc(t.album.name) : '');
   if (numbered) sub = artists && artists !== albumArtists ? esc(artists) : '';
   const explicit = t.explicit ? '<i class="explicit" aria-label="Explicit">E</i>' : '';

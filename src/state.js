@@ -50,6 +50,7 @@ export const state = {
     at: 0,
   },
   wordRaf: 0,
+  wordT: 0,
   activeEnd: -1,
   trkOff: (() => {
     try {
@@ -88,4 +89,6 @@ export const state = {
   touchDone: false,
   // --- ui/gestures ---
   lastY: 0,
+  lastTf: 1,
+  tf0: false,
 };

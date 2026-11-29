@@ -3,6 +3,7 @@ import { previewSeek, refreshPlayback, seekPlayback } from '../player.js';
 import { go, loadLibrary, searchMusic, songMenu } from '../screens.js';
 import { api, showSettings, toast } from '../spotify/auth.js';
 import { esc } from './render.js';
+import { artFor, colorsAt, fillArt, genreOf } from '../features/browse-art.js';
 import { $, $$ } from '../utils/dom.js';
 import { state } from '../state.js';
 import { openDevices } from '../player.js';
@@ -105,21 +106,6 @@ export const SCR = {
   search: '검색',
 };
 
-const COLORS = [
-  '#e8465a',
-  '#f07a3c',
-  '#e0a02e',
-  '#4fb286',
-  '#2f9fb8',
-  '#4a78e0',
-  '#7a5ce0',
-  '#b24fd0',
-  '#d94f93',
-  '#6b7a8f',
-  '#3a8f6b',
-  '#c9604a',
-];
-
 function syncArt() {
   $('#nowPlaying').classList.toggle('playing', !!state.isPlaying);
 }
@@ -134,18 +120,49 @@ export function setPlay() {
   if (Date.now() >= state.artHold) syncArt();
 }
 
+/** One browse card: two-colour gradient, title, and tilted album art (icon until it loads). */
+function catCard(c, i) {
+  const [c1, c2] = colorsAt(i);
+  const g = genreOf(c.name);
+  const url = c.icon || artFor(c.name);
+  const click = c.id
+    ? `openCategory('${esc(c.id)}','${encodeURIComponent(c.name)}')`
+    : `quickSearch('${encodeURIComponent(c.name)}')`;
+  return (
+    `<button class="cat${url ? ' hasart' : ''}" style="--c1:${c1};--c2:${c2};--i:${i}" data-cat="${esc(c.name)}" onclick="${click}">` +
+    `<span class="catglow"></span><span class="caticon">${g.icon}</span>` +
+    `<span class="catart">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onload="this.parentNode.parentNode.classList.add('artin')">` : ''}</span>` +
+    `<b>${esc(c.name)}</b></button>`
+  );
+}
+
+/** Puts newly found art on its card, fading it in over the icon. */
+function showCatArt(name, url) {
+  const card = [...document.querySelectorAll('#browseGrid .cat')].find(
+    (b) => b.dataset.cat === name,
+  );
+  if (!card || card.classList.contains('hasart')) return;
+  const img = new Image();
+  img.alt = '';
+  img.decoding = 'async';
+  img.onload = () => {
+    card.querySelector('.catart').append(img);
+    card.classList.add('hasart');
+    requestAnimationFrame(() => card.classList.add('artin'));
+  };
+  img.src = url;
+}
+
 export function renderCats() {
-  const click = (c) =>
-    c.id
-      ? `openCategory('${c.id}','${encodeURIComponent(c.name)}')`
-      : `quickSearch('${encodeURIComponent(c.name)}')`;
-  if ($('#browseGrid'))
-    $('#browseGrid').innerHTML = state.cats
-      .map(
-        (c, i) =>
-          `<button class="cat" style="background:${COLORS[i % COLORS.length]}" onclick="${click(c)}">${esc(c.name)}</button>`,
-      )
-      .join('');
+  const grid = $('#browseGrid');
+  if (!grid) return;
+  const html = state.cats.map(catCard).join('');
+  if (grid.dataset.html === html) return;
+  // The cards slide in only the first time; later updates (Spotify's list arriving) just swap.
+  grid.classList.toggle('enter', !grid.dataset.html);
+  grid.dataset.html = html;
+  grid.innerHTML = html;
+  if (state.token) setTimeout(() => fillArt(showCatArt), 1500);
 }
 
 export function showBrowse() {

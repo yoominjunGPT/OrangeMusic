@@ -58,7 +58,7 @@ export function hourStrip(values) {
 export function rankRow({ rank, image, title, sub, onclick = '', round = false, right = '' }) {
   return `<div class="rankrow${onclick ? ' tap' : ''}" ${onclick ? `onclick="${onclick}"` : ''}>${
     rank != null ? `<span class="rk">${rank}</span>` : ''
-  }<img class="${round ? 'round' : ''}" src="${esc(image || NO_ART)}" alt="" loading="lazy"><span class="rt"><b>${esc(title)}</b><small>${sub}</small></span>${right}</div>`;
+  }<img decoding="async" class="${round ? 'round' : ''}" src="${esc(image || NO_ART)}" alt="" loading="lazy"><span class="rt"><b>${esc(title)}</b><small>${sub}</small></span>${right}</div>`;
 }
 
 /** Inset grouped list (iOS Settings). rows are pre-built HTML. */

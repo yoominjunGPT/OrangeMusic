@@ -497,7 +497,7 @@ function qrow(t) {
   try {
     a = artistNames(t);
   } catch (e) {}
-  return `<div class="qrow" onclick="playTrack('${t.uri}')"><img src="${art(t)}" alt="" loading="lazy"><div><b>${esc(t.name)}${t.explicit ? '<em>E</em>' : ''}</b><small>${esc(a)}</small></div><i class="grip">${IC.grip}</i></div>`;
+  return `<div class="qrow" onclick="playTrack('${t.uri}')"><img decoding="async" src="${art(t)}" alt="" loading="lazy"><div><b>${esc(t.name)}${t.explicit ? '<em>E</em>' : ''}</b><small>${esc(a)}</small></div><i class="grip">${IC.grip}</i></div>`;
 }
 
 function renderQueue() {
