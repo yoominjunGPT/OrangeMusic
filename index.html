@@ -8,6 +8,7 @@
 <title>Orange Music</title>
 <link rel="stylesheet" href="./src/styles/main.css">
 <link rel="stylesheet" href="./src/styles/features.css">
+<link rel="stylesheet" href="./src/styles/home-cards.css">
 </head>
 <body class="boot">
 <div class="sbfade"></div>
@@ -16,7 +17,8 @@
 
 <section class="screen active" id="screen-home">
  <div class="titlebar"><h1>홈</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
- <div class="shelf picks gate" id="topPicks"><div class="pick" onclick="showSettings()"><small>Orange Music 추천</small><div class="pickcard"><div class="art" style="background:linear-gradient(135deg,#fa243c,#ff8a98)"></div><div class="pickcap" style="background:#d92b45"><b>오늘의 음악을 발견하세요.</b><span>Spotify로 로그인하고 시작하세요.</span></div></div></div></div>
+ <div class="shelf picks gate" id="topPicks"><div class="pcard" style="--c1:#fa243c;--c2:#ff7a59" role="button" tabindex="0" onclick="connectSpotify()"><span class="pmark"><i></i>Music</span><div class="pbody"><svg class="pstar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg></div><div class="pcap"><small>Orange Music 추천</small><b>오늘의 음악을 발견하세요.</b><span>Spotify로 로그인하고 시작하세요.</span></div></div></div>
+ <div id="secRecs" hidden><div class="heading sep"><h2>추천곡</h2><button class="textbtn headbtn" onclick="refreshRecs()">새로 고르기</button><button class="textbtn headbtn" onclick="playAllRecs()">모두 재생</button></div><div class="list" id="recList"></div></div>
  <div id="secFriends" hidden><div class="heading link sep" role="button" tabindex="0" onclick="openFriends()"><h2 id="secFriendsTitle">친구가 듣는 중</h2><i class="chev"></i></div><div class="shelf" id="friendShelf"></div></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('library')"><h2>최근 재생</h2><i class="chev"></i></div><div class="shelf gate" id="recentShelf"><div class="empty">Spotify에 로그인하면 최근 재생한 음악이 표시돼요.<button class="primary loginbtn" onclick="connectSpotify()">Spotify로 로그인</button></div></div>
  <div class="heading link sep" role="button" tabindex="0" onclick="go('new')"><h2>추천 플레이리스트</h2><i class="chev"></i></div><div class="shelf gate" id="featuredShelf"></div>

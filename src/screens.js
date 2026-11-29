@@ -1,7 +1,7 @@
 import { addToQueue, saveTrack } from './player.js';
 import { api, toast } from './spotify/auth.js';
 import { IC, SCR, backLib, openLib, renderCats } from './ui/controls.js';
-import { art, artistNames, cssUrl, esc, shelf, song, tile } from './ui/render.js';
+import { art, artistNames, esc, shelf, song, tile } from './ui/render.js';
 import { $, $$ } from './utils/dom.js';
 import { state } from './state.js';
 
@@ -50,14 +50,7 @@ export async function loadHome() {
   $('#newGrid').innerHTML =
     ns.map((x) => tile(x, 'album')).join('') ||
     '<div class="empty">새 앨범을 불러올 수 없어요.</div>';
-  if (ns.length)
-    $('#topPicks').innerHTML = ns
-      .slice(0, 5)
-      .map(
-        (x) =>
-          `<div class="pick" onclick="openDetail('album','${x.id}')"><small>새로운 릴리스</small><div class="pickcard" style="--art:${esc(cssUrl(art(x)))}"><img class="art" src="${art(x)}" alt=""><div class="pickcap"><b>${esc(x.name)}</b><span>${esc(artistNames(x))}</span></div></div></div>`,
-      )
-      .join('');
+  // The big cards at the top of 홈 are built by pages/home-picks.js (recommendations).
   // 추천 플레이리스트 (featured 종료 시 검색으로 대체)
   let ps = bad(pr) ? [] : pr.playlists?.items || [],
     perr = '';

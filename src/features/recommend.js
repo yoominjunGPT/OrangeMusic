@@ -1,0 +1,173 @@
+/**
+ * Personal recommendations, built from the user's own listening (Luma's approach).
+ * Spotify's /recommendations API is closed to new apps, so we combine:
+ *   - the artists you listen to most (/me/top/artists), searched for songs you have NOT
+ *     played recently  → "추천곡" and "{이름}의 스테이션"
+ *   - your top and liked songs → "나만을 위한 믹스"
+ *   - the newest release from your top artists → "최신 발매"
+ *   - a time-of-day playlist → "분위기별 음악"
+ * Results are cached for 30 minutes.
+ */
+import { api } from '../spotify/auth.js';
+import { plays } from './history.js';
+
+const CACHE_MS = 30 * 60_000;
+let cache = null;
+let building = null;
+
+const safe = (p) => p.catch(() => ({ items: [] }));
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Round-robin over several lists: a1, b1, c1, a2, b2, … */
+function interleave(lists) {
+  const out = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++)
+    for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
+
+function uniqueById(tracks) {
+  const seen = new Set();
+  return tracks.filter((t) => t?.id && !seen.has(t.id) && seen.add(t.id));
+}
+
+/** Songs by one artist (search works in Spotify's development mode). */
+async function artistTracks(artist, limit = 10) {
+  const r = await safe(
+    api(
+      '/search?' +
+        new URLSearchParams({ q: `artist:"${artist.name}"`, type: 'track', limit: String(limit) }),
+    ),
+  );
+  return (r.tracks?.items || []).filter((t) => t?.artists?.some((a) => a.id === artist.id));
+}
+
+/** Time-of-day mood: label, playlist search words and card colours. */
+export function currentMood(hour = new Date().getHours()) {
+  if (hour < 5)
+    return {
+      title: '새벽 감성',
+      query: '새벽 감성',
+      desc: '잠 못 드는 새벽에 어울리는 잔잔한 노래',
+      icon: 'moon',
+      bg: ['#1d2b64', '#3a1c71'],
+    };
+  if (hour < 11)
+    return {
+      title: '상쾌한 아침',
+      query: 'morning acoustic',
+      desc: '하루를 가볍게 시작하는 어쿠스틱',
+      icon: 'sun',
+      bg: ['#f7b733', '#fc4a1a'],
+    };
+  if (hour < 17)
+    return {
+      title: '에너지',
+      query: 'workout energy',
+      desc: '한순간도 멈추지 않는 강렬한 리듬으로 활력 충전',
+      icon: 'bolt',
+      bg: ['#00b809', '#00c40c'],
+    };
+  if (hour < 21)
+    return {
+      title: '퇴근길',
+      query: '퇴근길',
+      desc: '하루를 마무리하는 편안한 플레이리스트',
+      icon: 'wave',
+      bg: ['#ee0979', '#ff6a00'],
+    };
+  return {
+    title: 'Chill',
+    query: 'chill night',
+    desc: '밤에 듣기 좋은 차분한 음악',
+    icon: 'moon',
+    bg: ['#0f8a9d', '#1fc8db'],
+  };
+}
+
+async function build() {
+  const [topA, topT, saved] = await Promise.all([
+    safe(api('/me/top/artists?time_range=short_term&limit=10')),
+    safe(api('/me/top/tracks?time_range=short_term&limit=30')),
+    safe(api('/me/tracks?limit=50')),
+  ]);
+  let artists = (topA.items || []).filter((a) => a?.id);
+  if (artists.length < 3) {
+    const more = await safe(api('/me/top/artists?time_range=medium_term&limit=10'));
+    artists = uniqueById([...artists, ...(more.items || [])]);
+  }
+  const topTracks = (topT.items || []).filter((t) => t?.id);
+  const liked = (saved.items || []).map((x) => x.track).filter((t) => t?.id);
+
+  // Songs you already know well are not "recommendations".
+  const known = new Set([
+    ...topTracks.map((t) => t.id),
+    ...plays()
+      .slice(0, 400)
+      .map((p) => p.id),
+  ]);
+  const perArtist = await Promise.all(artists.slice(0, 8).map((a) => artistTracks(a)));
+  const fresh = perArtist.map((list) => shuffle(list.filter((t) => !known.has(t.id))).slice(0, 5));
+  const forgottenLikes = shuffle(liked.filter((t) => !known.has(t.id))).slice(0, 10);
+  let tracks = uniqueById(interleave([...fresh, forgottenLikes])).slice(0, 50);
+  if (tracks.length < 10)
+    tracks = uniqueById([...tracks, ...shuffle([...topTracks, ...liked])]).slice(0, 50);
+
+  return {
+    at: Date.now(),
+    artists,
+    tracks,
+    mix: uniqueById(shuffle([...topTracks, ...liked])).slice(0, 50),
+  };
+}
+
+/** { artists, tracks, mix } — cached; `force` rebuilds. */
+export function recommendations(force = false) {
+  if (!force && cache && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache);
+  if (building) return building;
+  building = build()
+    .then((r) => (cache = r))
+    .finally(() => (building = null));
+  return building;
+}
+
+/** Newest album or single from the top artists (null when none could be loaded). */
+export async function newestRelease(artists) {
+  const lists = await Promise.all(
+    artists
+      .slice(0, 5)
+      .map((a) =>
+        safe(api(`/artists/${a.id}/albums?include_groups=album,single&limit=5`)).then(
+          (r) => r.items || [],
+        ),
+      ),
+  );
+  return (
+    lists
+      .flat()
+      .filter((x) => x?.id && x.release_date)
+      .sort((a, b) => b.release_date.localeCompare(a.release_date))[0] || null
+  );
+}
+
+/** First playlist found for the current mood. */
+export async function moodPlaylist(mood) {
+  const r = await safe(
+    api('/search?' + new URLSearchParams({ q: mood.query, type: 'playlist', limit: '5' })),
+  );
+  return (r.playlists?.items || []).find((p) => p?.uri) || null;
+}
+
+/** Songs by an artist and similar (other top) artists, mixed together. */
+export async function artistStation(main, others) {
+  const lists = await Promise.all([main, ...others.slice(0, 2)].map((a) => artistTracks(a)));
+  return uniqueById(interleave(lists.map((l) => shuffle(l)))).slice(0, 40);
+}

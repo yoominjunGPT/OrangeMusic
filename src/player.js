@@ -94,6 +94,25 @@ export async function playByName(track, artist) {
   }
 }
 
+/** Play a list of songs (up to 100), starting at `index`. Used by stations and 추천곡. */
+export async function playUris(uris, index = 0) {
+  if (!uris.length) return toast('재생할 곡이 없어요');
+  try {
+    const id = await targetDevice();
+    if (!id) return;
+    const start = Math.max(0, Math.min(index, uris.length - 1));
+    const from = Math.max(0, Math.min(start, uris.length - 100));
+    await api('/me/player/play?device_id=' + encodeURIComponent(id), 'PUT', {
+      uris: uris.slice(from, from + 100),
+      offset: { position: start - from },
+    });
+    state.isPlaying = true;
+    setTimeout(refreshPlayback, 700);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
 export async function playContext(uri, sh) {
   try {
     const id = await targetDevice();
