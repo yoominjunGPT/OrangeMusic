@@ -1,0 +1,184 @@
+import { loadDevices, refreshPlayback } from '../player.js';
+import { loadCategories, loadHome, loadLibrary } from '../screens.js';
+import { api, toast } from '../spotify/auth.js';
+import { $$ } from '../utils/dom.js';
+import { state } from '../state.js';
+
+export function art(x) {
+  return (
+    x?.album?.images?.[0]?.url ||
+    x?.images?.[0]?.url ||
+    'https://placehold.co/500x500/e2e2e5/777?text=Music'
+  );
+}
+
+/** Value for a CSS url(), safe for any image URL (quotes and parens are percent-encoded). */
+export function cssUrl(u) {
+  const safe = String(u).replace(
+    /['"()\\\s]/g,
+    (c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'),
+  );
+  return `url('${safe}')`;
+}
+
+export function artistNames(x) {
+  return (x?.artists || []).map((a) => a.name).join(', ');
+}
+
+export function esc(s = '') {
+  return String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[c],
+  );
+}
+
+export function tile(x, type = 'album') {
+  let image = art(x),
+    subtitle =
+      type === 'artist'
+        ? '아티스트'
+        : type === 'playlist'
+          ? x.owner?.display_name || '플레이리스트'
+          : artistNames(x);
+  return `<div class="tile" onclick="openDetail('${type}','${x.id}')"><img class="${type}" src="${image}" alt=""><b>${esc(x.name)}</b><small>${esc(subtitle)}</small></div>`;
+}
+
+export function shelf(x, type = 'album') {
+  return `<div class="album ${type}" onclick="openDetail('${type}','${x.id}')"><img class="art ${type}" src="${art(x)}" alt=""><b>${esc(x.name)}</b><small>${esc(type === 'playlist' ? x.owner?.display_name || '플레이리스트' : artistNames(x))}</small></div>`;
+}
+
+/**
+ * One track row. Album pages pass `numbered` (track number instead of artwork) and hide
+ * the artist line when it matches the album artist, like Apple Music.
+ * Note: also used as `array.map(song)`, so the 2nd argument may be an index number.
+ */
+export function song(x, opts) {
+  const { numbered = false, albumArtists = '' } = typeof opts === 'object' && opts ? opts : {};
+  let t = x.track || x;
+  const artists = artistNames(t);
+  const lead = numbered
+    ? `<span class="songnum" onclick="playTrack('${t.uri}')">${t.track_number || ''}</span>`
+    : `<img class="songart" src="${art(t)}" onclick="playTrack('${t.uri}')">`;
+  let sub = esc(artists) + (t.album?.name ? ' · ' + esc(t.album.name) : '');
+  if (numbered) sub = artists && artists !== albumArtists ? esc(artists) : '';
+  const explicit = t.explicit ? '<i class="explicit" aria-label="Explicit">E</i>' : '';
+  return `<div class="song${numbered ? ' num' : ''}">${lead}<div class="songmeta" onclick="playTrack('${t.uri}')"><b>${esc(t.name)}${explicit}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function waitImgs(els, ms = 8000) {
+  const imgs = els.flatMap((e) => [...e.querySelectorAll('img')]).filter((i) => !i.complete);
+  return imgs.length
+    ? Promise.race([
+        Promise.all(
+          imgs.map(
+            (i) =>
+              new Promise((r) => {
+                i.addEventListener('load', r, {
+                  once: true,
+                });
+                i.addEventListener('error', r, {
+                  once: true,
+                });
+              }),
+          ),
+        ),
+        sleep(ms),
+      ])
+    : Promise.resolve();
+}
+
+async function revealAll() {
+  await waitImgs($$('.gate'));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  document.body.classList.remove('boot');
+}
+
+const gateObs = new MutationObserver((ms) => {
+  const boot = document.body.classList.contains('boot');
+  new Set(ms.map((m) => m.target)).forEach((el) => {
+    if (el.dataset.still) {
+      delete el.dataset.still;
+      return;
+    }
+    if (boot) return;
+    el.classList.add('gating');
+    waitImgs([el], 6000).then(() => requestAnimationFrame(() => el.classList.remove('gating')));
+  });
+});
+
+function paintAvatar(name, img) {
+  let ch = (name || '♪').trim().charAt(0).toUpperCase();
+  $$('.avatar').forEach((b) => {
+    b.classList.add('on');
+    if (!img) {
+      b.classList.remove('photo');
+      b.textContent = ch;
+      return;
+    }
+    b.classList.add('photo');
+    if (b.dataset.src === img && b.querySelector('img')) return;
+    b.dataset.src = img;
+    let im = new Image();
+    im.alt = '';
+    im.decoding = 'async';
+    im.onerror = () => {
+      b.classList.remove('photo');
+      delete b.dataset.src;
+      b.textContent = ch;
+    };
+    im.onload = () => {
+      b.replaceChildren(im);
+    };
+    im.src = img;
+  });
+}
+
+export async function init() {
+  try {
+    let me = await api('/me');
+    let ph = (me.images || [])
+      .filter((i) => i?.url)
+      .sort((a, b) => (b.width || 0) - (a.width || 0))[0];
+    let img = ph ? ph.url : '';
+    paintAvatar(me.display_name || me.id, img);
+    try {
+      localStorage.setItem(
+        'om_me',
+        JSON.stringify({
+          name: me.display_name || me.id || '',
+          img,
+        }),
+      );
+    } catch (e) {}
+    await Promise.all([loadHome(), loadLibrary(), loadCategories()]);
+    await revealAll();
+    await loadDevices();
+    await refreshPlayback();
+  } catch (e) {
+    toast(e.message);
+    document.body.classList.remove('boot');
+  }
+}
+
+/** Runs once at startup, in the same order as the original script. */
+export function setup() {
+  $$('.gate').forEach((el) =>
+    gateObs.observe(el, {
+      childList: true,
+    }),
+  );
+  setTimeout(() => document.body.classList.remove('boot'), 12000);
+  try {
+    let c = JSON.parse(localStorage.getItem('om_me') || 'null');
+    if (c && state.token) paintAvatar(c.name, c.img);
+  } catch (e) {}
+}
