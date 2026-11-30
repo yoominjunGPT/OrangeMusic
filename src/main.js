@@ -13,6 +13,7 @@ import * as friends from './pages/friends.js';
 import * as settingsPage from './pages/settings.js';
 import * as homePicks from './pages/home-picks.js';
 import * as search from './pages/search.js';
+import * as artist from './pages/artist.js';
 import { startWebPlayback } from './features/web-playback.js';
 import { setupTheme } from './theme.js';
 
@@ -42,7 +43,11 @@ Object.assign(window, {
   playContext: player.playContext,
   playTrack: player.playTrack,
   searchFor: search.searchFor,
+  toggleFollowArtist: artist.toggleFollowArtist,
+  artistInfo: artist.artistInfo,
+  shareArtist: artist.shareArtist,
   searchFilter: search.searchFilter,
+  searchScope: search.searchScope,
   clearSearch: search.clearSearch,
   cancelSearch: search.cancelSearch,
   clearRecentSearches: search.clearRecentSearches,
