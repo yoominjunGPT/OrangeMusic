@@ -12,6 +12,7 @@ import * as stats from './pages/stats.js';
 import * as friends from './pages/friends.js';
 import * as settingsPage from './pages/settings.js';
 import * as homePicks from './pages/home-picks.js';
+import * as search from './pages/search.js';
 import { startWebPlayback } from './features/web-playback.js';
 import { setupTheme } from './theme.js';
 
@@ -40,6 +41,21 @@ Object.assign(window, {
   openQueue: player.openQueue,
   playContext: player.playContext,
   playTrack: player.playTrack,
+  searchFor: search.searchFor,
+  searchFilter: search.searchFilter,
+  clearSearch: search.clearSearch,
+  cancelSearch: search.cancelSearch,
+  clearRecentSearches: search.clearRecentSearches,
+  openArtist: screens.openArtist,
+  showNowArtists: () => screens.showArtistsOf(state.current),
+  openNowAlbum: () => {
+    const id = state.current?.album?.id;
+    if (!id) return;
+    nowTransition.closeNow();
+    screens.openDetail('album', id);
+  },
+  playInContext: player.playInContext,
+  playListAt: player.playListAt,
   previousTrack: player.previousTrack,
   quickSearch: ui.quickSearch,
   saveSettings: auth.saveSettings,
@@ -95,6 +111,7 @@ screens.setup();
 nowTransition.setup();
 ui.setup();
 gestures.setup();
+search.setupSearch();
 
 // Friends on the home screen (Crossfade) and the in-browser player (Aria) start after login.
 setInterval(() => {
@@ -105,6 +122,17 @@ window.addEventListener('om:ready', () => {
   friends.refreshFriendsHome();
   startWebPlayback();
 });
+
+// Album/playlist/artist pages start loading when the finger goes down, not when it lifts.
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    const el = e.target.closest?.('[onclick*="openDetail("]');
+    const m = el?.getAttribute('onclick').match(/openDetail\('(\w+)','([^']+)'\)/);
+    if (m) screens.prefetchDetail(m[1], m[2]);
+  },
+  { passive: true },
+);
 
 // Always check for fresh site files after a deploy (see sw.js). Not on the local dev server.
 if ('serviceWorker' in navigator && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {

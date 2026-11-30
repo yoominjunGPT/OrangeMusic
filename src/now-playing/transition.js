@@ -294,6 +294,8 @@ function popStart(el) {
   POP.par = el.parentElement; /* 늘어난 부분이 화면 아래로 넘쳐도 화면 크기는 그대로, 그냥 잘림 */
   el.style.transition = 'none';
   el.style.zIndex = '10';
+  // Plain glass while it stretches (the liquid-glass filter is rebuilt for every size).
+  $('#bottom').classList.add('morph');
   POP.t0 = performance.now();
   popApply(0, 0);
   POP.raf = requestAnimationFrame(popStep);
@@ -321,6 +323,7 @@ function popEnd() {
   POP.on = false;
   POP.dy = 0;
   POP.el = null;
+  $('#bottom')?.classList.remove('morph');
 }
 
 const nsSpring = (x, v, T, w, dt) => {

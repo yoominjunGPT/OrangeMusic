@@ -36,7 +36,8 @@ export const state = {
   lastP: null,
   qItems: [],
   userQ: [],
-  autoOn: true,
+  // The song just picked, until Spotify reports it (player.js expectSong).
+  expect: null,
   qKey: '',
   // --- screens ---
   libShown: '',
