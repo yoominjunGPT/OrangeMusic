@@ -30,6 +30,8 @@ export const SPOTIFY_SCOPES = [
   'user-read-recently-played',
   'user-top-read',
   'user-follow-read',
+  // ☆ on an artist page (follow the artist). Older logins need to sign in again once.
+  'user-follow-modify',
   'playlist-read-private',
   'playlist-read-collaborative',
   // Play inside the browser (Web Playback SDK, from Aria).

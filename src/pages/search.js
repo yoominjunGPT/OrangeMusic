@@ -30,6 +30,72 @@ let timer = 0;
 let tok = 0;
 let last = { q: '', r: null };
 let filter = 'all';
+/** 'spotify' (all of Spotify) or 'library' (only what is in my 보관함). */
+let scope = 'spotify';
+
+/** Spotify | 보관함 tabs under the search box (shown while there is something typed). */
+function paintTabs() {
+  const tabs = $('#searchTabs');
+  if (!tabs) return;
+  tabs.hidden = !$('#searchInput').value.trim();
+  tabs
+    .querySelectorAll('[data-scope]')
+    .forEach((b) => b.classList.toggle('on', b.dataset.scope === scope));
+  tabs.classList.toggle('right', scope === 'library');
+}
+
+/* ---- 보관함 search: my liked songs, playlists, albums and artists (fetched once) ---- */
+let lib = null;
+let libAt = 0;
+async function libraryItems() {
+  if (lib && Date.now() - libAt < 5 * 60_000) return lib;
+  const get = (path) => api(path).catch(() => ({}));
+  const [tr, pl, al, ar] = await Promise.all([
+    get('/me/tracks?limit=50'),
+    get('/me/playlists?limit=50'),
+    get('/me/albums?limit=50'),
+    get('/me/following?type=artist&limit=50'),
+  ]);
+  lib = {
+    tracks: clean((tr.items || []).map((x) => x.track)),
+    playlists: clean(pl.items),
+    albums: clean((al.items || []).map((x) => x.album)),
+    artists: clean(ar.artists?.items),
+  };
+  libAt = Date.now();
+  return lib;
+}
+
+function libraryHTML(q, L) {
+  const has = (...texts) => texts.some((s) => norm(s).includes(norm(q)));
+  const t = L.tracks.filter((x) => has(x.name, artistNames(x), x.album?.name));
+  const a = L.artists.filter((x) => has(x.name));
+  const al = L.albums.filter((x) => has(x.name, artistNames(x)));
+  const p = L.playlists.filter((x) => has(x.name, x.owner?.display_name));
+  rememberList('libsearch', t);
+  const body =
+    (t.length
+      ? '<div class="heading"><h2>노래</h2></div><div class="list">' +
+        t.map((x, i) => song(x, { list: 'libsearch', i })).join('') +
+        '</div>'
+      : '') +
+    (a.length
+      ? '<div class="heading"><h2>아티스트</h2></div><div class="shelf">' +
+        a.map((x) => shelf(x, 'artist')).join('') +
+        '</div>'
+      : '') +
+    (al.length
+      ? '<div class="heading"><h2>앨범</h2></div><div class="shelf">' +
+        al.map((x) => shelf(x, 'album')).join('') +
+        '</div>'
+      : '') +
+    (p.length
+      ? '<div class="heading"><h2>플레이리스트</h2></div><div class="shelf">' +
+        p.map((x) => shelf(x, 'playlist')).join('') +
+        '</div>'
+      : '');
+  return body || `<div class="empty">보관함에서 '${esc(q)}'을(를) 찾지 못했어요.</div>`;
+}
 
 const clean = (list) => (list || []).filter((x) => x && x.id);
 const norm = (s) =>
@@ -99,7 +165,7 @@ function suggestHTML(q, list) {
   return `<div class="sugg">${list
     .map(
       (s) =>
-        `<button class="suggrow" onclick="searchFor('${esc(encodeURIComponent(s.label))}')"><i>${IC.search}</i><span><b>${mark(s.label, q)}</b><small>${esc(s.sub)}</small></span></button>`,
+        `<button class="suggrow" onclick="searchFor('${esc(encodeURIComponent(s.label))}')"><i>${IC.search}</i><span><b>${mark(s.label, q)}</b></span></button>`,
     )
     .join('')}</div>`;
 }
@@ -192,6 +258,13 @@ export async function runSearch(q, { save = false } = {}) {
   const my = ++tok;
   if (last.q !== q) $('#searchContent').classList.add('searching');
   try {
+    if (scope === 'library') {
+      const L = await libraryItems();
+      if (my !== tok) return;
+      last = { q, r: last.q === q ? last.r : null };
+      paint(libraryHTML(q, L));
+      return;
+    }
     const r = await api(
       '/search?type=track,artist,album,playlist&limit=10&market=KR&q=' + encodeURIComponent(q),
     );
@@ -210,6 +283,7 @@ export async function runSearch(q, { save = false } = {}) {
 function onType() {
   const q = $('#searchInput').value;
   $('#searchbar').classList.toggle('typed', !!q);
+  paintTabs();
   clearTimeout(timer);
   if (!q.trim()) {
     tok++;
@@ -225,7 +299,16 @@ export function searchFor(q) {
   const v = decodeURIComponent(q);
   $('#searchInput').value = v;
   $('#searchbar').classList.add('typed');
+  paintTabs();
   runSearch(v, { save: true });
+}
+
+export function searchScope(s) {
+  if (scope === s) return;
+  scope = s;
+  paintTabs();
+  const q = $('#searchInput').value.trim();
+  if (q) runSearch(q);
 }
 
 export function searchFilter(id) {
@@ -245,6 +328,7 @@ export function cancelSearch() {
   i.value = '';
   i.blur();
   $('#searchbar').classList.remove('typed', 'focus');
+  paintTabs();
   tok++;
   last = { q: '', r: null };
   showBrowse();
@@ -259,6 +343,8 @@ export function clearRecentSearches() {
 export function setupSearch() {
   const i = $('#searchInput');
   const bar = $('#searchbar');
+  bar.querySelector('.sicon').innerHTML =
+    `<i class="ic-find">${IC.search}</i><i class="ic-back"><svg viewBox="0 0 24 24" class="st"><path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5"/></svg></i>`;
   i.addEventListener('input', onType);
   i.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {

@@ -9,6 +9,7 @@ import { settings } from './settings.js';
 import { knownAlbum, knownTrack, rememberAlbum, rememberList } from './features/tracks.js';
 import { actionSheet } from './ui/sheet.js';
 import { runSearch } from './pages/search.js';
+import { leaveArtist, renderArtist } from './pages/artist.js';
 import { closeNow } from './now-playing/transition.js';
 
 let newAlbums = null; // last "내 아티스트의 새 앨범" result
@@ -274,6 +275,15 @@ let detailTok = 0;
 async function renderDetail(type, id) {
   go('detail');
   const tok = ++detailTok;
+  if (type === 'artist') {
+    try {
+      await renderArtist(id, paintDetail, () => tok === detailTok, knownAlbum(id));
+    } catch (e) {
+      if (tok === detailTok) paintDetail('<div class="empty">' + esc(e.message) + '</div>');
+    }
+    return;
+  }
+  leaveArtist();
   // Draw the header at once from the tile that was tapped; the songs follow.
   const early = knownAlbum(id);
   const shownEarly = !!(early?.name && early.uri);
@@ -406,7 +416,10 @@ export function pageBack() {
 }
 
 export function go(name) {
-  if (name !== 'detail') state.pages = [];
+  if (name !== 'detail') {
+    state.pages = [];
+    leaveArtist();
+  }
   if (name === 'detail' && state.activeScreen !== 'detail') state.prevScreen = state.activeScreen;
   state.activeScreen = name;
   let tab = name === 'detail' ? state.prevScreen : name;

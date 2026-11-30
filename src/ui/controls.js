@@ -23,6 +23,9 @@ export const IC = {
     '<mask id="lm"><rect width="24" height="24" fill="#fff"/><g fill="#000"><circle cx="9.6" cy="16.2" r="2"/><rect x="11.2" y="8" width="1.5" height="8.4"/><path d="M11.2 8l5 1.3v2l-5-1.3z"/></g></mask><rect x="3" y="3" width="18" height="18" rx="4.5" mask="url(#lm)"/>',
   ),
   search: st('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>'),
+  share: st(
+    '<path d="M12 3.5v11M7.5 8 12 3.5 16.5 8"/><path d="M6 11.5H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/>',
+  ),
   clock: st('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   play: fl(
     '<path d="M7 4.5v15l12.5-7.5z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',

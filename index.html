@@ -17,6 +17,7 @@ addEventListener('error',function(e){var m=String(e.message||'');if(/does not pr
 <link rel="stylesheet" href="./src/styles/home-cards.css">
 <link rel="stylesheet" href="./src/styles/browse.css">
 <link rel="stylesheet" href="./src/styles/now-anim.css">
+<link rel="stylesheet" href="./src/styles/artist.css">
 <link rel="stylesheet" href="./src/styles/wide.css">
 </head>
 <body class="boot">
@@ -62,7 +63,8 @@ addEventListener('error',function(e){var m=String(e.message||'');if(/does not pr
 
 <section class="screen" id="screen-search">
  <div class="titlebar"><h1>검색</h1><button class="avatar" data-ic="person" onclick="openAccount()" aria-label="계정"></button></div>
- <div class="searchrow"><div class="searchbar" id="searchbar"><span data-ic="search"></span><input id="searchInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="아티스트, 노래, 앨범 등"><button class="sclear" onclick="clearSearch()" aria-label="지우기"></button></div><button class="scancel" onclick="cancelSearch()">취소</button></div>
+ <div class="searchrow"><div class="searchbar" id="searchbar"><button class="sicon" onclick="cancelSearch()" aria-label="검색 닫기" tabindex="-1"></button><input id="searchInput" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="아티스트, 노래, 앨범 등"><button class="sclear" onclick="clearSearch()" aria-label="지우기"></button></div></div>
+ <div class="stabs" id="searchTabs" role="tablist" hidden><button role="tab" class="on" data-scope="spotify" onclick="searchScope('spotify')">Spotify</button><button role="tab" data-scope="library" onclick="searchScope('library')">보관함</button><i class="stabline"></i></div>
  <div class="gate" id="searchContent"></div>
 </section>
 
