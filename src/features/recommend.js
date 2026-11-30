@@ -110,7 +110,13 @@ export function currentMood(hour = new Date().getHours()) {
   };
 }
 
-async function build() {
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Stage 1 (fast, ~4 requests that other screens share): who and what you listen to.
+ * The home cards only need this, so they appear before the song searches are done.
+ */
+async function seeds() {
   const [topA, topT, saved, recent] = await Promise.all([
     safe(api('/me/top/artists?time_range=short_term&limit=10')),
     safe(api('/me/top/tracks?time_range=short_term&limit=30')),
@@ -151,7 +157,22 @@ async function build() {
     ...artistsOf([...recentTracks, ...liked, ...topTracks]),
     ...localRecent,
   ]).filter((a) => a?.name);
+  return {
+    artists,
+    topTracks,
+    liked,
+    recentTracks,
+    mix: uniqueById(shuffle([...topTracks, ...liked, ...recentTracks])).slice(0, 50),
+  };
+}
 
+/** How long the song searches may take before we go with what has arrived. */
+const SEARCH_BUDGET_MS = 10_000;
+const SEARCH_ARTISTS = 6;
+
+/** Stage 2: songs by those artists that you have not played lately. */
+async function build(s) {
+  const { artists, topTracks, liked, recentTracks } = s;
   // Songs you already know well are not "recommendations".
   const known = new Set([
     ...topTracks.map((t) => t.id),
@@ -160,8 +181,15 @@ async function build() {
       .slice(0, 400)
       .map((p) => p.id),
   ]);
-  const perArtist = await Promise.all(artists.slice(0, 8).map((a) => artistTracks(a)));
-  const fresh = perArtist.map((list) => shuffle(list.filter((t) => !known.has(t.id))).slice(0, 5));
+  // If Spotify is slow or asks us to wait ("Too many requests"), do not keep the list
+  // empty: after the budget, use the searches that have finished.
+  const seedArtists = artists.slice(0, SEARCH_ARTISTS);
+  const perArtist = seedArtists.map(() => []);
+  await Promise.race([
+    Promise.all(seedArtists.map((a, i) => artistTracks(a).then((l) => (perArtist[i] = l)))),
+    wait(SEARCH_BUDGET_MS),
+  ]);
+  const fresh = perArtist.map((list) => shuffle(list.filter((t) => !known.has(t.id))).slice(0, 6));
   const forgottenLikes = shuffle(liked.filter((t) => !known.has(t.id))).slice(0, 10);
   let tracks = uniqueById(interleave([...fresh, forgottenLikes])).slice(0, 50);
   // Not enough new songs: fill up with songs from those artists you have heard, then your
@@ -173,19 +201,27 @@ async function build() {
       ...shuffle([...topTracks, ...liked, ...recentTracks]),
     ]).slice(0, 50);
 
-  return {
-    at: Date.now(),
-    artists,
-    tracks,
-    mix: uniqueById(shuffle([...topTracks, ...liked, ...recentTracks])).slice(0, 50),
-  };
+  return { at: Date.now(), artists, tracks, mix: s.mix };
+}
+
+let seedsP = null;
+let seedsAt = 0;
+
+/** { artists, mix } — quick, for the home cards. */
+export function recSeeds(force = false) {
+  if (force || !seedsP || Date.now() - seedsAt > CACHE_MS) {
+    seedsAt = Date.now();
+    seedsP = seeds();
+  }
+  return seedsP;
 }
 
 /** { artists, tracks, mix } — cached; `force` rebuilds. */
 export function recommendations(force = false) {
   if (!force && cache && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache);
   if (building) return building;
-  building = build()
+  building = recSeeds(force)
+    .then(build)
     .then((r) => {
       // An empty result (e.g. Spotify was busy) is not kept, so the next try asks again.
       cache = r.tracks.length ? r : null;

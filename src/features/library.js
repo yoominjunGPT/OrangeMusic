@@ -77,7 +77,7 @@ export async function myNewReleases(limit = 24) {
   }
   const lists = await Promise.all(
     artists
-      .slice(0, 18)
+      .slice(0, 10)
       .map((a) =>
         safe(api(`/artists/${a.id}/albums?include_groups=album,single&limit=5`)).then(
           (r) => r.items || [],

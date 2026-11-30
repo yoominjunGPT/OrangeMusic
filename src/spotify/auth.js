@@ -53,6 +53,7 @@ export function showSettings() {
 }
 
 export function logout() {
+  shared.clear();
   ['om_token', 'om_exp', 'om_refresh', 'om_me', 'om_verifier', 'om_state'].forEach((k) => {
     try {
       localStorage.removeItem(k);
@@ -180,7 +181,7 @@ async function doRefreshToken() {
  * make whole sections come back empty. So: at most 4 requests run at a time, and a 429 is
  * retried after the wait Spotify asks for (Retry-After), up to 3 times.
  */
-const MAX_PARALLEL = 4;
+const MAX_PARALLEL = 6;
 let running = 0;
 const waiting = [];
 async function slot() {
@@ -214,7 +215,36 @@ function friendlyError(status, j) {
   return msg || 'Spotify API 오류 ' + status;
 }
 
-export async function api(path, method = 'GET', body) {
+/*
+ * The same GET asked by several screens at start-up (최근 재생, 많이 듣는 아티스트, 좋아요 곡 …)
+ * is sent once and shared for 90 seconds. Fewer requests: faster start, and far less
+ * "Too many requests". Live player state and like checks are always asked fresh, and any
+ * change (PUT/POST/DELETE) forgets the shared answers.
+ */
+const SHARE_MS = 90_000;
+const shared = new Map();
+const shareable = (path) =>
+  path.startsWith('/me/player/recently-played') || !/^\/me\/player|\/contains/.test(path);
+
+export function forgetSharedRequests() {
+  shared.clear();
+}
+
+export function api(path, method = 'GET', body) {
+  if (method !== 'GET') {
+    shared.clear();
+    return request(path, method, body);
+  }
+  if (!shareable(path)) return request(path, method, body);
+  const hit = shared.get(path);
+  if (hit && Date.now() - hit.at < SHARE_MS) return hit.p;
+  const p = request(path, method, body);
+  shared.set(path, { at: Date.now(), p });
+  p.catch(() => shared.get(path)?.p === p && shared.delete(path));
+  return p;
+}
+
+async function request(path, method, body) {
   if (state.token && Date.now() > state.expires - 30000) await refreshToken();
   if (!state.token || Date.now() > state.expires) throw Error('Spotify 로그인이 필요해요.');
   for (let attempt = 0; ; attempt++) {
@@ -278,6 +308,7 @@ export function switchClient(backup, message = '') {
   });
   state.token = '';
   state.expires = 0;
+  shared.clear();
   if (message) toast(message);
   setTimeout(() => connectSpotify(), message ? 1800 : 0);
 }

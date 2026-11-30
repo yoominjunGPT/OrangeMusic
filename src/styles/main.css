@@ -795,6 +795,8 @@ i[data-ic] {
   bottom: 0;
   height: calc(var(--sb) + 170px);
   pointer-events: none;
+  /* The bar's own size changes never make the browser re-lay out the rest of the page. */
+  contain: layout size style;
 }
 .bottom > * {
   position: absolute;
@@ -831,6 +833,12 @@ i[data-ic] {
 .lg .glass {
   backdrop-filter: url(#lgGlass);
   -webkit-backdrop-filter: url(#lgGlass);
+}
+/* While the bar grows/shrinks: plain blur with the same strength and colour as the
+   liquid glass (its edge bending comes back when the bar stops; see gestures.js). */
+.lg .bottom.morph .glass {
+  backdrop-filter: blur(2.5px) saturate(1.8);
+  -webkit-backdrop-filter: blur(2.5px) saturate(1.8);
 }
 .glass::before {
   content: '';
@@ -942,17 +950,23 @@ i[data-ic] {
   inherits: true;
   initial-value: 0px;
 }
+/* The tab highlight and its red copy of the icons move with transform only, so the GPU
+   runs the slide at the screen's own rate (120Hz screens included), even while the page
+   is busy showing the new screen. --pl/--pw/--tw come from gestures.js. */
 .tabpill {
   position: absolute;
   z-index: 0;
   top: 4px;
   bottom: 4px;
-  left: var(--pl);
+  left: 0;
   width: var(--pw);
   border-radius: 27px;
   background: var(--tabact);
   pointer-events: none;
+  transform: translate3d(var(--pl), 0, 0);
+  will-change: transform;
   transition:
+    transform var(--ppd, 0.38s) var(--bez),
     opacity 0.25s ease,
     background-color 0.2s ease,
     box-shadow 0.2s ease;
@@ -966,16 +980,39 @@ i[data-ic] {
 .bottom.min .tabpill {
   opacity: 0;
 }
+/* A window the size of the highlight, moving with it; the row of icons inside moves the
+   other way by the same amount, so the icons stay put and only the window slides. */
 .tabhi {
   position: absolute;
-  inset: 0;
   z-index: 3;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--pw);
+  overflow: hidden;
+  border-radius: 27px;
+  pointer-events: none;
+  transform: translate3d(var(--pl), 0, 0);
+  will-change: transform;
+  transition:
+    transform var(--ppd, 0.38s) var(--bez),
+    opacity 0.25s ease;
+}
+.tabhirow {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: var(--tw);
+  height: calc(100% + 8px);
   display: flex;
   align-items: center;
   padding: 4px;
-  border-radius: inherit;
-  pointer-events: none;
-  clip-path: inset(4px calc(100% - var(--pl) - var(--pw)) 4px var(--pl) round 27px);
+  transform: translate3d(calc(-1 * var(--pl)), 0, 0);
+  will-change: transform;
+  transition: transform var(--ppd, 0.38s) var(--bez);
+}
+.bottom.min .tabhi {
+  opacity: 0;
 }
 .tabhi * {
   pointer-events: none;
@@ -1047,8 +1084,6 @@ i[data-ic] {
     width 0.32s var(--bez),
     bottom 0.4s var(--spring),
     height 0.4s var(--spring),
-    --pl var(--ppd, 0.38s) var(--bez),
-    --pw var(--ppd, 0.38s) var(--bez),
     background-color 0.2s ease;
 }
 .tabs button {

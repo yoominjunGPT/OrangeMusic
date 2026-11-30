@@ -14,8 +14,33 @@ function clrTch() {
   document.querySelectorAll('.tch').forEach((el) => el.classList.remove('tch'));
 }
 
+/** How long the tab bar takes to grow/shrink (CSS: 0.32–0.4 s), plus a little. */
+const MORPH_MS = 480;
+
+/**
+ * When the tab bar shrinks or grows (scrolling), tell the helpers that follow it
+ * ('om:barmorph') and mark it `.morph` meanwhile. While it moves, the glass uses a plain
+ * blur instead of the liquid-glass filter (styles/main.css): that filter is rebuilt for
+ * every new size and alone made the movement miss frames on 120 Hz screens.
+ */
+function watchBarMorph() {
+  const bottom = $('#bottom');
+  let wasMin = bottom.classList.contains('min'),
+    timer = 0;
+  new MutationObserver(() => {
+    const min = bottom.classList.contains('min');
+    if (min === wasMin) return;
+    wasMin = min;
+    bottom.classList.add('morph');
+    clearTimeout(timer);
+    timer = setTimeout(() => bottom.classList.remove('morph'), MORPH_MS);
+    window.dispatchEvent(new Event('om:barmorph'));
+  }).observe(bottom, { attributes: true, attributeFilter: ['class'] });
+}
+
 /** Runs once at startup, in the same order as the original script. */
 export function setup() {
+  watchBarMorph();
   addEventListener(
     'scroll',
     () => {
@@ -202,10 +227,12 @@ export function setup() {
       });
       targets.forEach((t, i) => paint(t, fs[i]));
     }
-    let until = 0;
+    let until = 0,
+      looping = false;
     const tick = () => {
       update();
       if (performance.now() < until) requestAnimationFrame(tick);
+      else looping = false;
     };
     addEventListener('scroll', sched, {
       passive: true,
@@ -213,13 +240,13 @@ export function setup() {
     addEventListener('resize', sched);
     addEventListener('load', sched, true);
     setInterval(sched, 400);
-    new MutationObserver(() => {
+    addEventListener('om:barmorph', () => {
       clrTch();
-      until = performance.now() + 700;
-      requestAnimationFrame(tick);
-    }).observe($('#bottom'), {
-      attributes: true,
-      attributeFilter: ['class'],
+      until = performance.now() + MORPH_MS;
+      if (!looping) {
+        looping = true;
+        requestAnimationFrame(tick);
+      }
     });
     sched();
   })();
@@ -227,22 +254,30 @@ export function setup() {
     const tabs = $('#tabs'),
       bottom = $('#bottom'),
       btns = () => [...tabs.querySelectorAll(':scope>button')];
-    const hi = document.createElement('div');
+    const hi = document.createElement('div'),
+      row = document.createElement('div');
     hi.className = 'tabhi';
     hi.setAttribute('aria-hidden', 'true');
-    btns().forEach((b) => hi.appendChild(b.cloneNode(true)));
+    row.className = 'tabhirow';
+    btns().forEach((b) => row.appendChild(b.cloneNode(true)));
+    hi.appendChild(row);
     tabs.appendChild(hi);
     let dragging = false,
       cl = null,
       cw = null,
+      ctw = null,
       st = null,
       suppress = false;
+    // Writes only what changed: the slide itself is a CSS transition on transform.
     function setPill(l, w, anim) {
+      const tw = tabs.clientWidth;
       tabs.style.setProperty('--ppd', anim ? '.38s' : '0s');
-      tabs.style.setProperty('--pl', l + 'px');
-      tabs.style.setProperty('--pw', w + 'px');
+      if (cl !== l) tabs.style.setProperty('--pl', l + 'px');
+      if (cw !== w) tabs.style.setProperty('--pw', w + 'px');
+      if (ctw !== tw) tabs.style.setProperty('--tw', tw + 'px');
       cl = l;
       cw = w;
+      ctw = tw;
     }
     function place(anim) {
       if (dragging) return;
@@ -250,7 +285,7 @@ export function setup() {
       if (!a || !a.offsetWidth) return;
       const l = a.offsetLeft,
         w = a.offsetWidth;
-      if (cl === l && cw === w) return;
+      if (cl === l && cw === w && ctw === tabs.clientWidth) return;
       setPill(l, w, anim && cl !== null);
     }
     place(false);
@@ -259,17 +294,19 @@ export function setup() {
       attributeFilter: ['class'],
       subtree: true,
     });
-    let until = 0;
+    let until = 0,
+      looping = false;
     const tick = () => {
       place(false);
       if (performance.now() < until) requestAnimationFrame(tick);
+      else looping = false;
     };
-    new MutationObserver(() => {
-      until = performance.now() + 700;
-      requestAnimationFrame(tick);
-    }).observe(bottom, {
-      attributes: true,
-      attributeFilter: ['class'],
+    addEventListener('om:barmorph', () => {
+      until = performance.now() + MORPH_MS;
+      if (!looping) {
+        looping = true;
+        requestAnimationFrame(tick);
+      }
     });
     addEventListener('resize', () => place(false));
     setInterval(() => place(false), 500);
@@ -281,7 +318,7 @@ export function setup() {
         st = {
           id: e.pointerId,
           x: e.clientX,
-          l: tabPill.offsetLeft,
+          l: cl ?? 0,
           moved: false,
         };
         tabs.classList.add('press');

@@ -111,7 +111,9 @@ function waitImgs(els, ms = 8000) {
 }
 
 async function revealAll() {
-  await waitImgs($$('.gate'));
+  // Only the images already on screen, and not for long: a slow image must not keep the
+  // whole app hidden.
+  await waitImgs($$('.gate'), 800);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   document.body.classList.remove('boot');
 }
@@ -173,28 +175,43 @@ function handleLoadError(e) {
   toast(stale ? '화면을 불러오지 못했어요. 새로고침(Ctrl+F5)해 주세요.' : e.message);
 }
 
+/**
+ * Start-up after login. The screen appears as soon as 최근 재생 is drawn (at most 2.5 s),
+ * not after everything: the other sections fade in by themselves when they arrive
+ * (see gateObs). The recommendations start right away too ('om:login'), sharing the
+ * requests the home screen makes.
+ */
 export async function init() {
+  let shown = false;
+  const show = () => {
+    if (shown) return;
+    shown = true;
+    revealAll();
+  };
   try {
-    let me = await api('/me');
-    let ph = (me.images || [])
-      .filter((i) => i?.url)
-      .sort((a, b) => (b.width || 0) - (a.width || 0))[0];
-    let img = ph ? ph.url : '';
-    paintAvatar(me.display_name || me.id, img);
-    try {
-      localStorage.setItem(
-        'om_me',
-        JSON.stringify({
-          name: me.display_name || me.id || '',
-          img,
-        }),
-      );
-    } catch (e) {}
+    const me = api('/me').then((me) => {
+      let ph = (me.images || [])
+        .filter((i) => i?.url)
+        .sort((a, b) => (b.width || 0) - (a.width || 0))[0];
+      let img = ph ? ph.url : '';
+      paintAvatar(me.display_name || me.id, img);
+      try {
+        localStorage.setItem(
+          'om_me',
+          JSON.stringify({
+            name: me.display_name || me.id || '',
+            img,
+          }),
+        );
+      } catch (e) {}
+    });
     // Each section loads on its own: one failing must not leave the others empty.
-    const parts = await Promise.allSettled([loadHome(), loadLibrary(), loadCategories()]);
-    const failed = parts.find((p) => p.status === 'rejected');
+    const parts = Promise.allSettled([loadHome(show), loadLibrary(), loadCategories(), me]);
+    window.dispatchEvent(new Event('om:login'));
+    setTimeout(show, 2500);
+    const failed = (await parts).find((p) => p.status === 'rejected');
     if (failed) handleLoadError(failed.reason);
-    await revealAll();
+    show();
     await loadDevices();
     await refreshPlayback();
     window.dispatchEvent(new Event('om:ready'));
