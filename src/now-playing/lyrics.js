@@ -179,7 +179,7 @@ function applyLyrics(parsed, src) {
       )
       .join('') +
     (src
-      ? `<div class="lyricsrc">가사 출처 · ${esc(src)}${parsed.some((l) => l.words) ? ' · 단어별' : ''}</div><div class="lyoff"><button onclick="nudgeLyric(-100)">늦게 −0.1s</button><b id="lyOffV"></b><button onclick="nudgeLyric(100)">빠르게 +0.1s</button></div>`
+      ? `<div class="lyricsrc">가사 출처 · ${esc(src)}${parsed.some((l) => l.words) ? ' · 단어별' : ''}</div><div class="lyoff"${settings.lyricSync ? '' : ' hidden'}><button onclick="nudgeLyric(-100)">늦게 −0.1s</button><b id="lyOffV"></b><button onclick="nudgeLyric(100)">빠르게 +0.1s</button></div>`
       : '');
   paintLyrics();
   paintWords(true);
@@ -193,7 +193,12 @@ function applyLyrics(parsed, src) {
 const lineText = (l) => (l.words ? l.words.map((w) => w.text).join('') : l.text || '');
 
 /** Put a Korean translation under each foreign line of the current lyrics. */
+let translateTok = 0;
+
 async function addTranslation() {
+  // Only the newest call may write: two calls for the same song (lyrics shown again,
+  // setting toggled) used to both add their translation, so lines showed it twice.
+  const tok = ++translateTok;
   const lyrics = state.lyrics;
   const box = $('#lyricsLines');
   box.querySelectorAll('.tr').forEach((n) => n.remove());
@@ -206,9 +211,13 @@ async function addTranslation() {
     return;
   }
   // The song may have changed while translating.
-  if (!result || state.lyrics !== lyrics || !settings.translate) return;
+  if (!result || tok !== translateTok || state.lyrics !== lyrics || !settings.translate) return;
+  box.querySelectorAll('.tr').forEach((n) => n.remove());
   box.querySelectorAll('.lyricline').forEach((el) => {
-    const t = result[+el.dataset.i];
+    // One line of translation per lyric line (a translation can contain a line break).
+    const t = String(result[+el.dataset.i] || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!t) return;
     const span = document.createElement('span');
     span.className = 'tr';

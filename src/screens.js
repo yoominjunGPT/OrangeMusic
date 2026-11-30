@@ -6,6 +6,10 @@ import { $, $$ } from './utils/dom.js';
 import { state } from './state.js';
 import { myNewReleases } from './features/library.js';
 import { settings } from './settings.js';
+import { knownAlbum, knownTrack, rememberAlbum, rememberList } from './features/tracks.js';
+import { actionSheet } from './ui/sheet.js';
+import { runSearch } from './pages/search.js';
+import { closeNow } from './now-playing/transition.js';
 
 let newAlbums = null; // last "내 아티스트의 새 앨범" result
 
@@ -62,7 +66,8 @@ export async function loadHome(onFirst = () => {}) {
   const top = (async () => {
     const tr = await S(api('/me/top/tracks?time_range=short_term&limit=30'));
     const tt = (tr.items || []).filter((x) => x && x.id).slice(0, 10);
-    $('#newTop').innerHTML = tt.map(song).join('');
+    rememberList('top', tt);
+    $('#newTop').innerHTML = tt.map((x, i) => song(x, { list: 'top', i })).join('');
     $('#secTop').hidden = !tt.length;
   })();
 
@@ -199,7 +204,10 @@ export async function loadLibrary(kind = 'recent') {
       r = await api('/me/tracks?limit=50');
       items = (r.items || []).map((x) => x.track);
       html = items.length
-        ? '<div class="list">' + items.map(song).join('') + '</div>'
+        ? '<div class="list">' +
+          (rememberList('liked', items),
+          items.map((x, i) => song(x, { list: 'liked', i })).join('')) +
+          '</div>'
         : '<div class="empty">저장한 노래가 없어요.</div>';
     }
     libCache[kind] = html;
@@ -213,75 +221,87 @@ export async function loadLibrary(kind = 'recent') {
   }
 }
 
-export async function searchMusic() {
-  let q = $('#searchInput').value.trim();
-  if (!q) return;
-  if (!state.token) {
-    toast('Spotify에 먼저 연결해 주세요');
-    return;
-  }
-  $('#searchContent').innerHTML = '<div class="empty">검색 중…</div>';
-  try {
-    let r = await api(
-      '/search?type=track,artist,album,playlist&limit=10&market=KR&q=' + encodeURIComponent(q),
-    );
-    let t = r.tracks?.items || [],
-      a = r.artists?.items || [],
-      al = r.albums?.items || [],
-      p = r.playlists?.items || [];
-    $('#searchContent').innerHTML =
-      (t.length
-        ? '<div class="heading"><h2>노래</h2></div><div class="list">' +
-          t.map(song).join('') +
-          '</div>'
-        : '') +
-        (a.length
-          ? '<div class="heading"><h2>아티스트</h2></div><div class="shelf">' +
-            a.map((x) => shelf(x, 'artist')).join('') +
-            '</div>'
-          : '') +
-        (al.length
-          ? '<div class="heading"><h2>앨범</h2></div><div class="shelf">' +
-            al.map((x) => shelf(x, 'album')).join('') +
-            '</div>'
-          : '') +
-        (p.length
-          ? '<div class="heading"><h2>플레이리스트</h2></div><div class="shelf">' +
-            p.map((x) => shelf(x, 'playlist')).join('') +
-            '</div>'
-          : '') || '<div class="empty">검색 결과가 없습니다.</div>';
-  } catch (e) {
-    $('#searchContent').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
-  }
+/** Search for what is in the search box now (Enter, 카테고리 cards). See pages/search.js. */
+export function searchMusic() {
+  return runSearch($('#searchInput').value, { save: true });
 }
 
 export function openDetail(type, id) {
   openPage(() => renderDetail(type, id));
 }
 
+const detailPath = (type, id) =>
+  '/' + (type === 'artist' ? 'artists' : type === 'playlist' ? 'playlists' : 'albums') + '/' + id;
+
+/**
+ * Start loading an album/playlist/artist page as soon as a finger or mouse goes down on
+ * it (the tap itself comes ~100–300 ms later). The answer is shared with the page.
+ */
+export function prefetchDetail(type, id) {
+  if (state.token && id) api(detailPath(type, id)).catch(() => {});
+}
+
+/** Artist names that open the artist page (album header, now playing). */
+export function artistLinks(x) {
+  return (x?.artists || [])
+    .map((a) =>
+      a.id
+        ? `<a class="artlink" role="link" tabindex="0" onclick="event.stopPropagation();openArtist('${esc(a.id)}')">${esc(a.name)}</a>`
+        : esc(a.name),
+    )
+    .join(', ');
+}
+
+function detailHero(type, x, enter) {
+  const sub =
+    type === 'artist'
+      ? '아티스트'
+      : type === 'playlist'
+        ? esc(x.owner?.display_name || '플레이리스트')
+        : artistLinks(x);
+  return `<div class="detailhero ${type}${enter ? ' enter' : ''}"><img decoding="async" src="${art(x)}" alt=""><h1>${esc(x.name || '')}</h1><p>${sub}</p><small>${esc(detailMeta(type, x))}</small><div class="btns"><button class="primary" onclick="playContext('${x.uri}')">${IC.play} 재생</button><button class="primary" onclick="playContext('${x.uri}',true)">${IC.shuffle} 임의 재생</button></div></div>`;
+}
+
+/** Set the page without the image-wait fade (the page has its own slide-in). */
+function paintDetail(html) {
+  const box = $('#detailContent');
+  box.dataset.still = 1;
+  box.innerHTML = html;
+}
+
+let detailTok = 0;
+
 async function renderDetail(type, id) {
   go('detail');
-  $('#detailContent').innerHTML = '<div class="empty">불러오는 중…</div>';
+  const tok = ++detailTok;
+  // Draw the header at once from the tile that was tapped; the songs follow.
+  const early = knownAlbum(id);
+  const shownEarly = !!(early?.name && early.uri);
+  paintDetail(
+    shownEarly
+      ? detailHero(type, early, true) +
+          '<div class="list"><div class="empty">곡을 불러오는 중…</div></div>'
+      : '<div class="empty">불러오는 중…</div>',
+  );
   try {
-    let path = type === 'artist' ? 'artists' : type === 'playlist' ? 'playlists' : 'albums',
-      x = await api('/' + path + '/' + id);
+    const x = await api(detailPath(type, id));
+    rememberAlbum(x);
     let tracks = [];
     if (type === 'artist') {
-      // /top-tracks was removed for development-mode apps (Feb 2026): fall back to search.
-      try {
-        tracks = (await api('/artists/' + id + '/top-tracks?market=KR')).tracks || [];
-      } catch {
-        tracks = [];
-      }
-      if (!tracks.length) {
-        const r = await api(
-          '/search?' + new URLSearchParams({ q: `artist:"${x.name}"`, type: 'track', limit: '10' }),
-        );
-        tracks = (r.tracks?.items || []).filter((t) => t?.artists?.some((a) => a.id === id));
-      }
+      // /top-tracks was removed for development-mode apps (Feb 2026): search instead.
+      const r = await api(
+        '/search?' + new URLSearchParams({ q: `artist:"${x.name}"`, type: 'track', limit: '10' }),
+      );
+      tracks = (r.tracks?.items || []).filter((t) => t?.artists?.some((a) => a.id === id));
+      rememberList('artist', tracks);
     } else if (type === 'album') {
-      let r = await api('/albums/' + id + '/tracks?limit=50&market=KR');
-      tracks = (r.items || []).map((t) => ({
+      // The album answer already holds its songs; ask for more only for long albums.
+      let items = x.tracks?.items || [];
+      if (!items.length || (x.tracks?.total || 0) > items.length) {
+        const r = await api('/albums/' + id + '/tracks?limit=50&market=KR');
+        items = r.items || items;
+      }
+      tracks = items.map((t) => ({
         ...t,
         album: x,
       }));
@@ -300,24 +320,32 @@ async function renderDetail(type, id) {
       }
       tracks = (r.items || []).map((y) => y.item || y.track).filter((t) => t && t.id);
     }
-    let subtitle =
-      type === 'artist'
-        ? '아티스트'
-        : type === 'playlist'
-          ? x.owner?.display_name || '플레이리스트'
-          : artistNames(x);
-    $('#detailContent').innerHTML =
-      `<div class="detailhero ${type}"><img decoding="async" src="${art(x)}" alt=""><h1>${esc(x.name)}</h1><p>${esc(subtitle)}</p><small>${esc(detailMeta(type, x))}</small><div class="btns"><button class="primary" onclick="playContext('${x.uri}')">${IC.play} 재생</button><button class="primary" onclick="playContext('${x.uri}',true)">${IC.shuffle} 임의 재생</button></div></div>${type === 'album' ? '<div class="heading"></div>' : `<div class="heading"><h2>${type === 'artist' ? '인기 노래' : '노래'}</h2></div>`}<div class="list">${
-        tracks
-          .map((t) => song(t, { numbered: type === 'album', albumArtists: artistNames(x) }))
-          .join('') || '<div class="empty">트랙이 없습니다.</div>'
-      }</div>${detailFooter(type, x, tracks)}`;
+    if (tok !== detailTok) return; // another page was opened meanwhile
+    paintDetail(
+      detailHero(type, x, !shownEarly) +
+        (type === 'album'
+          ? '<div class="heading"></div>'
+          : `<div class="heading"><h2>${type === 'artist' ? '인기 노래' : '노래'}</h2></div>`) +
+        `<div class="list rowsin">${
+          tracks
+            .map((t, i) =>
+              song(t, {
+                numbered: type === 'album',
+                albumArtists: artistNames(x),
+                ctx: type === 'artist' ? '' : x.uri,
+                list: type === 'artist' ? 'artist' : '',
+                i,
+              }),
+            )
+            .join('') || '<div class="empty">트랙이 없습니다.</div>'
+        }</div>${detailFooter(type, x, tracks)}`,
+    );
   } catch (e) {
-    $('#detailContent').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+    if (tok !== detailTok) return;
+    paintDetail('<div class="empty">' + esc(e.message) + '</div>');
   }
 }
 
-/** Small gray line under the title, like Apple Music's "앨범 · 2024". */
 function detailMeta(type, x) {
   if (type === 'artist') return '아티스트';
   if (type === 'playlist') return '플레이리스트';
@@ -398,11 +426,60 @@ export function go(name) {
   document.documentElement.classList.remove('tf0');
 }
 
+/** Open an artist's page (from now playing too: the player closes first). */
+export function openArtist(id) {
+  if (!id) return;
+  if ($('#nowPlaying').classList.contains('show')) closeNow();
+  openDetail('artist', id);
+}
+
+/** Artist name tapped on a song: one artist opens at once, several ask which one. */
+export function showArtistsOf(track) {
+  const list = (track?.artists || []).filter((a) => a?.id);
+  if (!list.length) return;
+  if (list.length === 1) return openArtist(list[0].id);
+  actionSheet(
+    '아티스트',
+    list.map((a) => ({ label: a.name, icon: IC.person, onclick: () => openArtist(a.id) })),
+  );
+}
+
+/** ••• on a song: queue, favourites, its artist and album, Spotify. */
 export function songMenu(id, uri, url) {
-  let choice = prompt('1: Spotify에서 열기\n2: 재생 대기열에 추가\n3: 좋아요 저장');
-  if (choice === '1') window.open(decodeURIComponent(url), '_blank', 'noopener');
-  if (choice === '2') addToQueue(uri);
-  if (choice === '3') saveTrack(id);
+  const t = knownTrack(uri) || (state.current?.uri === uri ? state.current : null);
+  const items = [
+    { label: '재생 대기열에 추가', icon: IC.queue, onclick: () => addToQueue(uri) },
+    { label: '즐겨찾기에 추가', icon: IC.star, onclick: () => saveTrack(id) },
+  ];
+  (t?.artists || [])
+    .filter((a) => a?.id)
+    .slice(0, 3)
+    .forEach((a) =>
+      items.push({
+        label: a.name,
+        sub: '아티스트로 이동',
+        icon: IC.person,
+        onclick: () => openArtist(a.id),
+      }),
+    );
+  if (t?.album?.id)
+    items.push({
+      label: t.album.name,
+      sub: '앨범으로 이동',
+      icon: IC.new,
+      onclick: () => {
+        if ($('#nowPlaying').classList.contains('show')) closeNow();
+        openDetail('album', t.album.id);
+      },
+    });
+  const link = decodeURIComponent(url || '');
+  if (link)
+    items.push({
+      label: 'Spotify에서 열기',
+      icon: IC.airplay,
+      onclick: () => window.open(link, '_blank', 'noopener'),
+    });
+  actionSheet(t?.name || '노래', items);
 }
 
 /** Runs once at startup, in the same order as the original script. */

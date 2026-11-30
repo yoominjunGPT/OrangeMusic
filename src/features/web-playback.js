@@ -35,8 +35,9 @@ export function startWebPlayback() {
     player.addListener('not_ready', () => (sdk.deviceId = null));
     // Something changed in this browser's player (another app took over, song ended, …):
     // tell the app so it can refresh right away instead of waiting for the next poll.
-    player.addListener('player_state_changed', () =>
-      window.dispatchEvent(new Event('om:playerchange')),
+    // The state comes along, so the screen can show the new song at once.
+    player.addListener('player_state_changed', (s) =>
+      window.dispatchEvent(new CustomEvent('om:playerchange', { detail: s })),
     );
     player.addListener('account_error', () => {
       sdk.failed = true;
@@ -88,6 +89,13 @@ export async function reconnectWebPlayback() {
   sdk.deviceId = null;
   await sdk.player.connect();
   return webDeviceId(6000);
+}
+
+/** Volume of this browser's player, 0–100. False when this browser is not playing. */
+export async function setWebVolume(v) {
+  if (!sdk.player || !sdk.deviceId) return false;
+  await sdk.player.setVolume(Math.max(0, Math.min(1, v / 100)));
+  return true;
 }
 
 /** Must run inside a click so browsers allow sound to start. */

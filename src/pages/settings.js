@@ -71,6 +71,12 @@ function renderSettings(box) {
                 : 'Spotify 앱이 켜진 기기에서 재생해요'
           }</small>`,
         ),
+        toggleRow({
+          label: '자동 재생',
+          sub: '곡이 끝나고 다음 곡이 없으면 추천곡을 이어서 재생해요',
+          on: settings.autoplay,
+          onclick: "toggleSetting('autoplay')",
+        }),
         customRow(
           `<span>수면 타이머</span>${segmented(SLEEP, String(sleep.minutes), 'setSleepTimer($id)')}${
             sleepLeft ? `<small>${sleepLeft}분 뒤에 재생을 멈춰요</small>` : ''
@@ -89,6 +95,12 @@ function renderSettings(box) {
           sub: '외국어 가사 아래에 한국어 번역을 보여 줘요',
           on: settings.translate,
           onclick: "toggleSetting('translate')",
+        }),
+        toggleRow({
+          label: '가사 싱크 조절 버튼',
+          sub: '가사 아래 "늦게 / 빠르게" 버튼을 보여 줘요',
+          on: settings.lyricSync,
+          onclick: "toggleSetting('lyricSync')",
         }),
         customRow(
           `<span>가사 글자 크기</span>${segmented(LYRIC_SIZES, settings.lyricSize, "setLyricSize('$id')")}`,
@@ -198,6 +210,10 @@ export function toggleSetting(name) {
   setSetting(name, !settings[name]);
   if (name === 'translate') refreshLyricsTranslation();
   if (name === 'friendsOnHome') refreshFriendsHome();
+  if (name === 'lyricSync')
+    document.querySelector('.lyoff')?.toggleAttribute('hidden', !settings.lyricSync);
+  if (name === 'autoplay')
+    document.querySelector('#qAuto')?.classList.toggle('on', settings.autoplay);
   refreshPage();
 }
 

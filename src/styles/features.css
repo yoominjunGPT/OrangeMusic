@@ -557,13 +557,22 @@
 .now:not(.lyr) .nowtext {
   width: calc(100% - 86px);
 }
+/* 즐겨찾기 star: outline = not added, filled white (with a soft glow) = added */
 .now .rb.star svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
+  transition:
+    filter 0.35s ease,
+    opacity 0.35s ease;
+}
+.now .rb.star {
+  color: #ffffffd9;
 }
 .now .rb.star.on {
-  color: #ff2d55;
-  background: #ffffffe6;
+  color: #fff;
+}
+.now .rb.star.on svg {
+  filter: drop-shadow(0 0 6px #ffffffb3);
 }
 
 /* 추천곡 tab */

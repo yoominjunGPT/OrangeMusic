@@ -4,6 +4,7 @@ import { api, toast } from '../spotify/auth.js';
 import { $$ } from '../utils/dom.js';
 import { state } from '../state.js';
 import { syncHistory } from '../features/history.js';
+import { rememberAlbum, rememberTrack } from '../features/tracks.js';
 
 export function art(x) {
   return (
@@ -41,6 +42,7 @@ export function esc(s = '') {
 }
 
 export function tile(x, type = 'album') {
+  rememberAlbum(x);
   let image = art(x),
     subtitle =
       type === 'artist'
@@ -52,11 +54,13 @@ export function tile(x, type = 'album') {
 }
 
 export function shelf(x, type = 'album') {
+  rememberAlbum(x);
   return `<div class="album ${type}" onclick="openDetail('${type}','${x.id}')"><img decoding="async" class="art ${type}" src="${art(x)}" alt=""><b>${esc(x.name)}</b><small>${esc(type === 'playlist' ? x.owner?.display_name || '플레이리스트' : artistNames(x))}</small></div>`;
 }
 
 /** One album row (list view of 새로운 음악): cover, name, artist · year · type. */
 export function albumRow(x) {
+  rememberAlbum(x);
   const kind =
     x.album_type === 'single' ? '싱글' : x.album_type === 'compilation' ? '컴필레이션' : '앨범';
   const meta = [artistNames(x), (x.release_date || '').slice(0, 10).replace(/-/g, '.'), kind]
@@ -68,19 +72,35 @@ export function albumRow(x) {
 /**
  * One track row. Album pages pass `numbered` (track number instead of artwork) and hide
  * the artist line when it matches the album artist, like Apple Music.
+ * What a tap plays:
+ *  - `ctx` (album/playlist URI): this song, then the rest of that album/playlist;
+ *  - `list` + `i` (a list saved with rememberList): this song and the ones after it;
+ *  - otherwise just this song.
  * Note: also used as `array.map(song)`, so the 2nd argument may be an index number.
  */
 export function song(x, opts) {
-  const { numbered = false, albumArtists = '' } = typeof opts === 'object' && opts ? opts : {};
+  const {
+    numbered = false,
+    albumArtists = '',
+    ctx = '',
+    list = '',
+    i = 0,
+  } = typeof opts === 'object' && opts ? opts : {};
   let t = x.track || x;
+  rememberTrack(t);
   const artists = artistNames(t);
+  const play = ctx
+    ? `playInContext('${esc(ctx)}','${esc(t.uri)}')`
+    : list
+      ? `playListAt('${esc(list)}',${i})`
+      : `playTrack('${esc(t.uri)}')`;
   const lead = numbered
-    ? `<span class="songnum" onclick="playTrack('${t.uri}')">${t.track_number || ''}</span>`
-    : `<img decoding="async" class="songart" src="${art(t)}" onclick="playTrack('${t.uri}')">`;
+    ? `<span class="songnum" onclick="${play}">${t.track_number || ''}</span>`
+    : `<img decoding="async" class="songart" src="${art(t)}" onclick="${play}">`;
   let sub = esc(artists) + (t.album?.name ? ' · ' + esc(t.album.name) : '');
   if (numbered) sub = artists && artists !== albumArtists ? esc(artists) : '';
   const explicit = t.explicit ? '<i class="explicit" aria-label="Explicit">E</i>' : '';
-  return `<div class="song${numbered ? ' num' : ''}">${lead}<div class="songmeta" onclick="playTrack('${t.uri}')"><b>${esc(t.name)}${explicit}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
+  return `<div class="song${numbered ? ' num' : ''}">${lead}<div class="songmeta" onclick="${play}"><b>${esc(t.name)}${explicit}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="songaction" onclick="songMenu('${t.id}','${t.uri}','${encodeURIComponent(t.external_urls?.spotify || '')}')">•••</button></div>`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

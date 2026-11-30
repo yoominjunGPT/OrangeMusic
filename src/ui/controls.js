@@ -7,6 +7,7 @@ import { artFor, colorsAt, fillArt, genreOf } from '../features/browse-art.js';
 import { $, $$ } from '../utils/dom.js';
 import { state } from '../state.js';
 import { openDevices } from '../player.js';
+import { ownDeviceId, setWebVolume } from '../features/web-playback.js';
 
 const st = (d) => `<svg viewBox="0 0 24 24" class="st">${d}</svg>`,
   fl = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
@@ -22,6 +23,7 @@ export const IC = {
     '<mask id="lm"><rect width="24" height="24" fill="#fff"/><g fill="#000"><circle cx="9.6" cy="16.2" r="2"/><rect x="11.2" y="8" width="1.5" height="8.4"/><path d="M11.2 8l5 1.3v2l-5-1.3z"/></g></mask><rect x="3" y="3" width="18" height="18" rx="4.5" mask="url(#lm)"/>',
   ),
   search: st('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>'),
+  clock: st('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   play: fl(
     '<path d="M7 4.5v15l12.5-7.5z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
   ),
@@ -42,6 +44,9 @@ export const IC = {
   ),
   star: st(
     '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z"/>',
+  ),
+  starFill: fl(
+    '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9-4.3-4.1 5.9-.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
   ),
   dots: fl(
     '<circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>',
@@ -113,9 +118,21 @@ function syncArt() {
 export function setPlay() {
   const h = IC[state.isPlaying ? 'pause' : 'play'];
   if (setPlay.h !== h) {
+    const first = !setPlay.h;
     setPlay.h = h;
     $('#miniPlay').innerHTML = h;
     $('#nowPlay').innerHTML = h;
+    // Play ⇄ pause: the new icon grows in with a small spring instead of snapping.
+    if (!first && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      ['#miniPlay svg', '#nowPlay svg'].forEach((q) =>
+        $(q)?.animate(
+          [
+            { transform: 'scale(.45)', opacity: 0 },
+            { transform: 'scale(1)', opacity: 1 },
+          ],
+          { duration: 320, easing: 'cubic-bezier(.34,1.56,.64,1)' },
+        ),
+      );
   }
   if (Date.now() >= state.artHold) syncArt();
 }
@@ -218,6 +235,10 @@ async function volTarget() {
 }
 
 async function setVolume(v, quiet) {
+  // Playing in this browser: set it on the browser player itself (instant, no request).
+  // Spotify's volume request does not reach the browser player reliably.
+  const dev = state.lastDev?.id;
+  if ((!dev || dev === ownDeviceId()) && (await setWebVolume(v).catch(() => false))) return;
   const NO =
     '이 기기는 Spotify가 앱에서 음량 조절을 허용하지 않아요. 기기의 음량 버튼을 사용해 주세요';
   if (state.lastDev && state.lastDev.supports_volume === false) {
@@ -249,12 +270,21 @@ async function setVolume(v, quiet) {
   }
 }
 
+/** While dragging: this browser follows at once; other devices at most every 300 ms. */
 function liveVolume(v) {
-  let n = Date.now();
-  if (n - state.volT > 180) {
+  const n = Date.now();
+  const own = !state.lastDev?.id || state.lastDev.id === ownDeviceId();
+  if (own || n - state.volT > 300) {
     state.volT = n;
     setVolume(v, true);
   }
+  paintVolIcons(v);
+}
+
+/** The speaker icons react to the volume (quiet side dims, loud side grows a little). */
+function paintVolIcons(v) {
+  const box = $('#nowPlaying .volume');
+  if (box) box.style.setProperty('--vol', v / 100);
 }
 
 const TC = [...document.querySelectorAll('meta[name=theme-color]')],

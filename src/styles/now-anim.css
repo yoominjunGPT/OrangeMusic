@@ -1,0 +1,193 @@
+/* Small, smooth details: button presses, background cross-fade, volume icons, artist links,
+   album page entrance, action sheet. Everything here moves with transform/scale/opacity only. */
+
+/* ---- now playing: buttons answer the finger ---- */
+.transport button {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.transport button::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+  transition:
+    opacity 0.35s ease,
+    scale 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.transport button:active {
+  scale: 0.86;
+  transition-duration: 0.12s;
+}
+.transport button:active::before {
+  opacity: 0.14;
+  scale: 1;
+  transition-duration: 0.12s;
+}
+.nowextras button,
+.now .rb,
+.qpills button {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.3s ease;
+}
+.nowextras button:active,
+.now .rb:active,
+.qpills button:active {
+  scale: 0.88;
+  transition-duration: 0.12s;
+}
+.nowextras button[data-ic='lyrics'],
+.nowextras button[data-ic='queue'] {
+  transition:
+    scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.3s ease,
+    color 0.3s ease;
+}
+
+/* ---- title / artist open the album / artist ---- */
+.nowlink {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s ease;
+}
+.nowlink:active {
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .nowlink:hover {
+    opacity: 0.8;
+  }
+}
+.artlink {
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+.artlink:active {
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .artlink:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ---- the old cover's blurred background fading out under the new one ---- */
+.nowbgold {
+  position: absolute;
+  inset: -60px;
+  background: var(--art, none) center/cover;
+  filter: blur(70px) saturate(1.7) brightness(0.72);
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* ---- volume icons follow the level ---- */
+.volume > span:first-child {
+  opacity: calc(1.25 - var(--vol, 0.6) * 0.6);
+  transition:
+    transform 0.5s var(--soft),
+    opacity 0.25s ease;
+}
+.volume > span:last-child {
+  scale: calc(0.9 + var(--vol, 0.6) * 0.18);
+  transition:
+    transform 0.5s var(--soft),
+    scale 0.25s ease;
+}
+
+/* ---- album / playlist / artist page slides in ---- */
+.detailhero.enter > * {
+  animation: heroIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.detailhero.enter > img {
+  animation-name: heroArt;
+}
+.detailhero.enter > h1 {
+  animation-delay: 40ms;
+}
+.detailhero.enter > p {
+  animation-delay: 70ms;
+}
+.detailhero.enter > small,
+.detailhero.enter > .btns {
+  animation-delay: 100ms;
+}
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes heroArt {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.rowsin > .song {
+  animation: rowIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.rowsin > .song:nth-child(2) {
+  animation-delay: 20ms;
+}
+.rowsin > .song:nth-child(3) {
+  animation-delay: 40ms;
+}
+.rowsin > .song:nth-child(4) {
+  animation-delay: 60ms;
+}
+.rowsin > .song:nth-child(5) {
+  animation-delay: 80ms;
+}
+.rowsin > .song:nth-child(6) {
+  animation-delay: 100ms;
+}
+.rowsin > .song:nth-child(7) {
+  animation-delay: 120ms;
+}
+.rowsin > .song:nth-child(n + 8) {
+  animation-delay: 140ms;
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---- action sheet (••• menu, artist picker) ---- */
+.actlist {
+  display: grid;
+  gap: 2px;
+  padding: 0 6px 8px;
+}
+.actlist .devrow {
+  transition:
+    background-color 0.2s ease,
+    scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.actlist .devrow:active {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailhero.enter > *,
+  .rowsin > .song {
+    animation: none;
+  }
+  .transport button,
+  .transport button::before,
+  .nowextras button,
+  .now .rb {
+    transition-duration: 0.01s;
+  }
+}

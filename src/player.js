@@ -14,7 +14,12 @@ import {
   WEB_DEVICE_NAME,
 } from './features/web-playback.js';
 import { syncHistory } from './features/history.js';
+
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 import { checkLiked, isLikedCached, setLiked } from './features/library.js';
+import { fromSdkTrack, knownTrack, listSongs, rememberTrack } from './features/tracks.js';
+import { recommendations } from './features/recommend.js';
+import { setSetting, settings } from './settings.js';
 
 /** Add a song to 즐겨찾기 (Spotify 좋아요 표시한 곡). Used by the song ••• menu. */
 export async function saveTrack(id) {
@@ -42,19 +47,25 @@ export async function toggleSaveCurrent() {
   }
 }
 
-/** Draw the heart for the current song (filled = in 즐겨찾기). */
+/** Draw the star for the current song (filled white = in 즐겨찾기, outline = not). */
 export function paintHeart(on = isLikedCached(state.current?.id) ?? false, pop = false) {
   const b = $('#nowStar');
   if (!b) return;
-  b.innerHTML = IC[on ? 'heartFill' : 'heart'];
+  b.innerHTML = IC[on ? 'starFill' : 'star'];
   b.classList.toggle('on', on);
   b.setAttribute('aria-pressed', String(on));
   b.setAttribute('aria-label', on ? '즐겨찾기에서 빼기' : '즐겨찾기에 추가');
   if (pop && b.animate)
     b.animate(
-      [{ transform: 'scale(.6)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }],
+      on
+        ? [
+            { transform: 'scale(.55) rotate(-72deg)' },
+            { transform: 'scale(1.25) rotate(8deg)', offset: 0.6 },
+            { transform: 'scale(1) rotate(0)' },
+          ]
+        : [{ transform: 'scale(.8)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
       {
-        duration: 420,
+        duration: on ? 560 : 320,
         easing: 'cubic-bezier(.34,1.56,.64,1)',
       },
     );
@@ -96,41 +107,116 @@ async function targetDevice() {
 }
 
 /** Spotify did not find the device (it went to sleep, or the browser player dropped). */
-const lostDevice = (e) => e?.status === 404 || /device not found/i.test(e?.raw || '');
+const lostDevice = (e) =>
+  e?.status === 404 || e?.reason === 'NO_ACTIVE_DEVICE' || /device not found/i.test(e?.raw || '');
+/** Worth one more try: device gone, Spotify hiccup (5xx), or the network dropped. */
+const retryable = (e) => lostDevice(e) || e?.status >= 500 || e?.status == null;
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Start playback with `body` on the best device. If that device is gone, reconnect this
- * browser's player (or look up the devices again) and try once more.
+ * The song we just asked for. It is drawn right away (from the list it was picked in),
+ * and Spotify's answers that still name the previous song are ignored for a few seconds,
+ * so the player does not jump back and forth while Spotify switches.
  */
-async function startPlayback(body) {
+function expectSong(uri) {
+  if (!uri) {
+    state.expect = null;
+    return;
+  }
+  const t = knownTrack(uri);
+  state.expect = { uri, name: t?.name || '', until: Date.now() + 5000 };
+  if (!t) return;
+  state.isPlaying = true;
+  state.playHold = Date.now() + 2500;
+  state.posRef = { ms: 0, at: performance.now() };
+  paintSong(t);
+  paintProgress(0);
+}
+
+/** Ask Spotify a few times right after a change, until it reports the new song. */
+function confirmPlayback() {
+  [450, 1100, 2000, 3400].forEach((ms) =>
+    setTimeout(() => {
+      if (ms === 450 || state.expect) refreshPlayback();
+    }, ms),
+  );
+}
+
+/**
+ * Start playback with `body` on the best device. If that fails because the device is
+ * gone or Spotify hiccuped, reconnect / look up the devices and try again, and as a last
+ * resort move playback to the device first and then play.
+ */
+async function startPlayback(body, expectUri = '') {
   const id = await targetDevice();
   if (!id) return false;
+  expectSong(expectUri);
   const play = (dev) => api('/me/player/play?device_id=' + encodeURIComponent(dev), 'PUT', body);
   try {
     await play(id);
   } catch (e) {
-    if (!lostDevice(e)) throw e;
-    let retry = null;
-    if (id === ownDeviceId() || !ownDeviceId()) retry = await reconnectWebPlayback();
-    if (!retry) {
-      await loadDevices();
-      retry = (state.devices.find((x) => x.is_active) || state.devices[0])?.id;
+    if (!retryable(e)) {
+      state.expect = null;
+      throw e;
     }
-    if (!retry) throw e;
-    await play(retry);
+    let retry = id;
+    if (lostDevice(e)) {
+      retry = null;
+      if (id === ownDeviceId() || !ownDeviceId()) retry = await reconnectWebPlayback();
+      if (!retry) {
+        await loadDevices();
+        retry = (state.devices.find((x) => x.is_active) || state.devices[0])?.id;
+      }
+    } else await pause(600);
+    try {
+      if (!retry) throw e;
+      await play(retry);
+    } catch (e2) {
+      try {
+        if (!retry) throw e2;
+        await api('/me/player', 'PUT', { device_ids: [retry], play: false });
+        await pause(500);
+        await play(retry);
+      } catch {
+        state.expect = null;
+        throw e2;
+      }
+    }
   }
   state.isPlaying = true;
+  state.playHold = Date.now() + 2500;
   setPlay();
-  setTimeout(refreshPlayback, 700);
+  confirmPlayback();
   return true;
 }
 
 export async function playTrack(uri) {
   try {
-    await startPlayback({ uris: [uri] });
+    await startPlayback({ uris: [uri] }, uri);
   } catch (e) {
     toast(e.message);
   }
+}
+
+/** A song in an album or playlist: play it, then the rest of that album/playlist. */
+export async function playInContext(contextUri, uri) {
+  try {
+    await startPlayback({ context_uri: contextUri, offset: { uri } }, uri);
+  } catch (e) {
+    // Some playlists cannot be played as a whole by apps: play just the song then.
+    if (e?.status === 403 || e?.status === 404) return playTrack(uri);
+    toast(e.message);
+  }
+}
+
+/** A song in a list on screen (search results, liked songs …): play it and the ones after. */
+export function playListAt(key, i) {
+  const list = listSongs(key);
+  if (!list.length) return;
+  playUris(
+    list.map((t) => t.uri),
+    i,
+  );
 }
 
 /**
@@ -169,10 +255,13 @@ export async function playUris(uris, index = 0) {
   try {
     const start = Math.max(0, Math.min(index, uris.length - 1));
     const from = Math.max(0, Math.min(start, uris.length - 100));
-    await startPlayback({
-      uris: uris.slice(from, from + 100),
-      offset: { position: start - from },
-    });
+    await startPlayback(
+      {
+        uris: uris.slice(from, from + 100),
+        offset: { position: start - from },
+      },
+      uris[start],
+    );
   } catch (e) {
     toast(e.message);
   }
@@ -190,6 +279,113 @@ export async function playContext(uri, sh) {
   }
 }
 
+/**
+ * Draw `item` as the current song: mini player, now-playing title/artist/art, colours,
+ * lyrics and star. Used by Spotify's answers, the browser player and right after a pick.
+ */
+function paintSong(item) {
+  const prev = state.current;
+  state.current = item;
+  rememberTrack(item);
+  const changed = !!prev && prev.uri !== item.uri;
+  {
+    const mi = $('#miniArt'),
+      u = art(item);
+    if (u && mi.getAttribute('src') !== u) mi.src = u;
+    mi.classList.toggle('ph', !u);
+  }
+  $('.mini .minitext').classList.remove('solo');
+  $('#miniTitle').textContent = item.name;
+  $('#miniArtist').textContent = artistNames(item);
+  setPlay();
+  {
+    const u = art(item),
+      chg = state.lastArtId && state.lastArtId !== item.id;
+    state.lastArtId = item.id;
+    if (chg) {
+      const im = new Image();
+      let done = 0;
+      const show = () => {
+        if (done++) return;
+        $('#nowArt').src = u;
+        artPop();
+      };
+      im.onload = show;
+      im.onerror = show;
+      im.src = u;
+      setTimeout(show, 900);
+    } else if (u && $('#nowArt').getAttribute('src') !== u) $('#nowArt').src = u;
+    if (!u) $('#nowArt').classList.add('ph');
+  }
+  tint(art(item));
+  setBackdrop(art(item));
+  $('#nowTitle').textContent = item.name;
+  $('#nowArtist').textContent = artistNames(item);
+  if (changed) songChanged();
+  let k = item.id + '|' + item.name;
+  if (k !== state.lastLyricKey) {
+    // A new song started: the previous one is now in Spotify's "recently played".
+    if (state.lastLyricKey) setTimeout(() => syncHistory().catch(() => {}), 5000);
+    state.lastLyricKey = k;
+    loadLyrics(item);
+    paintHeart(false);
+    checkLiked(item)
+      .then(() => state.current?.id === item.id && paintHeart())
+      .catch(() => {});
+  }
+}
+
+/** The blurred background: cross-fades from the old cover to the new one. */
+function setBackdrop(u) {
+  const n = $('#nowPlaying');
+  const v = u ? 'url("' + u + '")' : 'none';
+  const old = n.style.getPropertyValue('--art');
+  if (old === v) return;
+  n.style.setProperty('--art', v);
+  if (!old || old === 'none' || !n.classList.contains('show') || REDUCE.matches) return;
+  const fade = document.createElement('div');
+  fade.className = 'nowbgold';
+  fade.style.setProperty('--art', old);
+  n.prepend(fade);
+  fade
+    .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease-in-out' })
+    .finished.finally(() => fade.remove());
+}
+
+/** Title and artist slide in softly when the song changes. */
+function songChanged() {
+  if (REDUCE.matches) return;
+  const dir = window.__sd || 1;
+  const els = [$('#nowTitle'), $('#nowArtist'), $('.mini .minitext')];
+  els.forEach((el, i) =>
+    el?.animate(
+      [
+        { opacity: 0, transform: `translate3d(${dir * 18}px,0,0)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: 420,
+        delay: i === 1 ? 50 : 0,
+        easing: 'cubic-bezier(.22,1,.36,1)',
+        fill: 'backwards',
+      },
+    ),
+  );
+}
+
+/** What the browser player (Web Playback SDK) reports: draw it at once, no network. */
+function applySdkState(s) {
+  const item = fromSdkTrack(s?.track_window?.current_track);
+  if (!item) return;
+  if (state.expect && item.uri !== state.expect.uri && item.name !== state.expect.name) return;
+  state.expect = null;
+  if (Date.now() > state.playHold) state.isPlaying = !s.paused;
+  state.posRef = { ms: s.position || 0, at: performance.now() };
+  paintSong(item);
+  paintProgress(s.position || 0);
+  syncLyrics(curMs());
+}
+
 export async function refreshPlayback() {
   try {
     const t0 = performance.now();
@@ -197,6 +393,13 @@ export async function refreshPlayback() {
     const t1 = performance.now(),
       prev = state.posRef,
       wasPl = state.isPlaying;
+    const ex = state.expect;
+    if (ex) {
+      const same = p?.item && (p.item.uri === ex.uri || (ex.name && p.item.name === ex.name));
+      if (same || Date.now() > ex.until) state.expect = null;
+      // Spotify has not switched to the chosen song yet: keep showing the chosen one.
+      else return;
+    }
     if (!p?.item) {
       // Nothing is playing on any device (e.g. the Spotify app was closed): show "paused".
       state.lastP = p || null;
@@ -210,45 +413,14 @@ export async function refreshPlayback() {
       }
       return;
     }
-    state.current = p.item;
     if (Date.now() > state.playHold) state.isPlaying = p.is_playing;
     state.lastP = p;
+    paintSong(p.item);
     paintPills();
     if (state.nowMode === 'queue' && state.qKey !== state.current.id) {
       state.qKey = state.current.id;
       loadQueue();
     }
-    {
-      const mi = $('#miniArt'),
-        u = art(state.current);
-      if (u) mi.src = u;
-      mi.classList.toggle('ph', !u);
-    }
-    $('.mini .minitext').classList.remove('solo');
-    $('#miniTitle').textContent = state.current.name;
-    $('#miniArtist').textContent = artistNames(state.current);
-    setPlay();
-    {
-      const u = art(state.current),
-        chg = state.lastArtId && state.lastArtId !== state.current.id;
-      state.lastArtId = state.current.id;
-      if (chg) {
-        const im = new Image();
-        let done = 0;
-        const go = () => {
-          if (done++) return;
-          $('#nowArt').src = u;
-          artPop();
-        };
-        im.onload = go;
-        im.onerror = go;
-        im.src = u;
-        setTimeout(go, 900);
-      } else if (u) $('#nowArt').src = u;
-      if (!u) $('#nowArt').classList.add('ph');
-    }
-    tint(art(state.current));
-    $('#nowPlaying').style.setProperty('--art', 'url("' + art(state.current) + '")');
     $('#devName').textContent = p.device?.name || '';
     state.lastDev = p.device || null;
     if (
@@ -262,22 +434,9 @@ export async function refreshPlayback() {
       vs.querySelector('input').value = vv;
       vs.classList.add('snap');
       vs.style.setProperty('--p', vv + '%');
+      vs.parentElement.style.setProperty('--vol', vv / 100);
     }
-    $('#nowTitle').textContent = state.current.name;
-    $('#nowArtist').textContent = artistNames(state.current);
     paintProgress(p.progress_ms || 0);
-    let k = state.current.id + '|' + state.current.name;
-    if (k !== state.lastLyricKey) {
-      // A new song started: the previous one is now in Spotify's "recently played".
-      if (state.lastLyricKey) setTimeout(() => syncHistory().catch(() => {}), 5000);
-      state.lastLyricKey = k;
-      loadLyrics(state.current);
-      paintHeart(false);
-      const t = state.current;
-      checkLiked(t)
-        .then(() => state.current?.id === t.id && paintHeart())
-        .catch(() => {});
-    }
     {
       const at = t0 + (t1 - t0) / 2;
       let ms = p.progress_ms || 0;
@@ -353,7 +512,10 @@ export function startPlaybackSync() {
     if (!document.hidden) schedulePoll(0);
   });
   window.addEventListener('focus', () => refreshSoon(150));
-  window.addEventListener('om:playerchange', () => refreshSoon(300));
+  window.addEventListener('om:playerchange', (e) => {
+    applySdkState(e.detail);
+    refreshSoon(300);
+  });
   setInterval(() => {
     if (document.hidden || !state.current || !state.isPlaying) return;
     const ms = state.posRef.ms + (performance.now() - state.posRef.at);
@@ -365,7 +527,31 @@ export function startPlaybackSync() {
       endPinged = state.current.id;
       refreshSoon(0);
     }
+    const left = (state.current.duration_ms || 0) - ms;
+    if (left > 0 && left < 25_000) autoplayNext(state.current);
   }, 250);
+}
+
+/*
+ * 자동 재생: when the song is about to end and nothing comes after it, put recommended
+ * songs in Spotify's queue, so music keeps playing (checked once per song).
+ */
+let autoChecked = '';
+async function autoplayNext(cur) {
+  if (!settings.autoplay || autoChecked === cur.uri || isCoolingDown()) return;
+  autoChecked = cur.uri;
+  try {
+    const q = await api('/me/player/queue');
+    if ((q?.queue || []).some((x) => x?.uri && x.uri !== cur.uri)) return;
+    const recent = new Set(state.recent.map((x) => x.uri));
+    const recs = (await recommendations()).tracks
+      .filter((x) => x.uri !== cur.uri && !recent.has(x.uri))
+      .slice(0, 5);
+    for (const x of recs) await api('/me/player/queue?uri=' + encodeURIComponent(x.uri), 'POST');
+    if (recs.length) toast('자동 재생: 추천곡을 이어서 재생할게요');
+  } catch {
+    // no device / rate limited: the next song simply does not get queued
+  }
 }
 
 function fmtRem(pos, dur) {
@@ -414,9 +600,20 @@ export async function togglePlayback() {
 }
 
 async function skip(dir) {
+  window.__sd = dir === 'next' ? 1 : -1;
+  // The arrows give a little push in their direction.
+  if (!REDUCE.matches)
+    $(`.transport [data-ic=${dir === 'next' ? 'next' : 'prev'}] svg`)?.animate(
+      [
+        { transform: 'translateX(0)' },
+        { transform: `translateX(${window.__sd * 9}px)` },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' },
+    );
   try {
     await api('/me/player/' + dir, 'POST');
-    setTimeout(refreshPlayback, 700);
+    confirmPlayback();
   } catch (e) {
     toast(e.message);
   }
@@ -516,14 +713,16 @@ function paintPills() {
   const p = state.lastP || {};
   $('#qShuf').classList.toggle('on', !!p.shuffle_state);
   $('#qRep').classList.toggle('on', !!p.repeat_state && p.repeat_state !== 'off');
-  $('#qAuto').classList.toggle('on', state.autoOn);
-  $('#qAutoSec').style.display = state.autoOn ? '' : 'none';
+  $('#qAuto').classList.toggle('on', !!settings.autoplay);
+  $('#qAutoSec').style.display = settings.autoplay ? '' : 'none';
 }
 
 export function toggleAuto() {
-  state.autoOn = !state.autoOn;
+  setSetting('autoplay', !settings.autoplay);
   paintPills();
-  toast(state.autoOn ? '자동 재생 켜짐' : '자동 재생 꺼짐');
+  toast(
+    settings.autoplay ? '자동 재생 켜짐 · 곡이 끝나면 추천곡을 이어서 재생해요' : '자동 재생 꺼짐',
+  );
 }
 
 export function clearQueue() {

@@ -260,8 +260,30 @@ async function request(path, method, body) {
         },
         body: body ? JSON.stringify(body) : undefined,
       });
+    } catch (netErr) {
+      // The connection dropped for a moment: try again twice before giving up.
+      if (attempt < 2) {
+        await sleep(500 * (attempt + 1));
+        continue;
+      }
+      const err = Error('Spotify에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.', {
+        cause: netErr,
+      });
+      err.status = 0;
+      throw err;
     } finally {
       release();
+    }
+    // The login ran out early (e.g. the computer slept): renew it once and ask again.
+    if (r.status === 401 && attempt === 0 && localStorage.getItem('om_refresh')) {
+      await refreshToken();
+      if (state.token) continue;
+    }
+    // Spotify sometimes answers 500/502/503 for a moment. Ask again, but only for requests
+    // that are safe to repeat (reading, or setting a value): never "next song" twice.
+    if (r.status >= 500 && attempt < 2 && (method === 'GET' || method === 'PUT')) {
+      await sleep(400 * (attempt + 1));
+      continue;
     }
     if (r.status === 429) {
       const asked = Number(r.headers.get('Retry-After')) || 2 ** (attempt + 1);

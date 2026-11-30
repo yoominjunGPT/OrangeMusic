@@ -11,6 +11,10 @@ const DEFAULTS = {
   playback: 'auto',
   /** Show a Korean translation under foreign lyric lines (Aria). */
   translate: true,
+  /** Show the "늦게 / 빠르게" lyric timing buttons under the lyrics. */
+  lyricSync: true,
+  /** When a song ends and nothing is queued, keep playing recommended songs. */
+  autoplay: true,
   /** Lyric text size: 's' | 'm' | 'l'. */
   lyricSize: 'm',
   /** Crossfade group invite code. Empty = the public group published by Crossfade. */

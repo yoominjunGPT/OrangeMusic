@@ -138,3 +138,257 @@
     transition-duration: 0.01s;
   }
 }
+
+/* ===== 검색 (pages/search.js), Apple Music style ===== */
+.searchrow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 8px 0 4px;
+}
+.searchrow .searchbar {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  transition: box-shadow 0.25s ease;
+}
+.searchbar input::-webkit-search-cancel-button {
+  display: none;
+}
+/* the round ⓧ inside the box, only when something is typed */
+.sclear {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--secondary);
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+  position: relative;
+  transition:
+    opacity 0.2s ease,
+    scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sclear::before,
+.sclear::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 1.8px;
+  margin: -0.9px 0 0 -4.5px;
+  border-radius: 1px;
+  background: var(--bg, #fff);
+  rotate: 45deg;
+}
+.sclear::after {
+  rotate: -45deg;
+}
+.searchbar.typed .sclear {
+  opacity: 0.7;
+  scale: 1;
+  pointer-events: auto;
+}
+/* 취소 slides in while the box is in use */
+.scancel {
+  flex: none;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  color: var(--red);
+  font-size: 17px;
+  white-space: nowrap;
+  transform: translateX(12px);
+  transition:
+    max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.searchrow:has(.searchbar.focus, .searchbar.typed) .scancel {
+  max-width: 80px;
+  padding-left: 12px;
+  opacity: 1;
+  transform: none;
+}
+
+/* results fade a little while the next ones load (no blank flash) */
+#searchContent {
+  transition: opacity 0.2s ease;
+}
+#searchContent.searching {
+  opacity: 0.55;
+}
+
+/* three suggestions / 최근 검색 */
+.sugg {
+  display: grid;
+  margin: 4px 0 10px;
+}
+.suggrow {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 2px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--line);
+  -webkit-tap-highlight-color: transparent;
+  animation: suggIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: background-color 0.2s ease;
+}
+.suggrow:nth-child(2) {
+  animation-delay: 30ms;
+}
+.suggrow:nth-child(3) {
+  animation-delay: 60ms;
+}
+.suggrow:active {
+  background: var(--fill);
+}
+.suggrow i {
+  display: grid;
+  place-items: center;
+  color: var(--secondary);
+}
+.suggrow i svg {
+  width: 18px;
+  height: 18px;
+}
+.suggrow span {
+  display: grid;
+  min-width: 0;
+}
+.suggrow b {
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.suggrow b b {
+  font-weight: 700;
+}
+.suggrow small {
+  font-size: 13px;
+  color: var(--secondary);
+}
+@keyframes suggIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.recenthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.recenthead .subtle {
+  color: var(--red);
+  font-size: 15px;
+}
+
+/* filter chips */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 4px 0 6px;
+  padding-bottom: 2px;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.chip:active {
+  scale: 0.94;
+}
+.chip.on {
+  background: var(--red);
+  color: #fff;
+}
+
+/* 인기 결과 */
+.toplist {
+  display: grid;
+}
+.toprow {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s ease;
+}
+.toprow:active {
+  opacity: 0.6;
+}
+.toprow img {
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--ph);
+}
+.toprow img.round {
+  border-radius: 50%;
+}
+.toprow span {
+  display: grid;
+  min-width: 0;
+}
+.toprow b {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toprow small {
+  font-size: 13px;
+  color: var(--secondary);
+}
+#searchContent > .list,
+#searchContent .toplist,
+#searchContent .chips,
+#searchContent .shelf,
+#searchContent .grid {
+  animation: resIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes resIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .suggrow,
+  #searchContent > .list,
+  #searchContent .toplist,
+  #searchContent .chips,
+  #searchContent .shelf,
+  #searchContent .grid {
+    animation: none;
+  }
+}
