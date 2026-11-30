@@ -12,6 +12,7 @@ import {
   currentMood,
   moodPlaylist,
   newestRelease,
+  recSeeds,
   recommendations,
 } from '../features/recommend.js';
 import { playContext, playUris } from '../player.js';
@@ -85,21 +86,41 @@ async function guard(fn) {
 }
 
 /** Fill the home cards and the 추천곡 list. Safe to call again (e.g. after login). */
+const recFailed = (msg) =>
+  `<div class="empty">추천곡을 불러오지 못했어요.<br><small>${esc(msg)}</small><button class="primary loginbtn" onclick="refreshRecs()">다시 시도</button></div>`;
+
+/**
+ * Fill the home cards and the 추천곡 list. Safe to call again (e.g. after login).
+ * The cards need only who you listen to (a few shared requests), so they come first;
+ * the 추천곡 list follows when the song searches are done.
+ */
 export async function renderHomePicks() {
   if (!state.token) return;
-  const box = $('#topPicks');
-  const name = userName();
+  const list = $('#recList');
+  if (list && !recTracks.length)
+    list.innerHTML = '<div class="empty">이 계정에 맞는 추천곡을 고르는 중…</div>';
   let rec;
   try {
-    rec = await recommendations();
+    rec = await recSeeds();
   } catch (e) {
-    const list = $('#recList');
-    if (list)
-      list.innerHTML = `<div class="empty">추천곡을 불러오지 못했어요.<br><small>${esc(e.message)}</small><button class="primary loginbtn" onclick="refreshRecs()">다시 시도</button></div>`;
+    if (list) list.innerHTML = recFailed(e.message);
     return;
   }
+  renderCards(rec);
+  try {
+    const full = await recommendations();
+    recTracks = full.tracks;
+  } catch (e) {
+    if (list && !recTracks.length) list.innerHTML = recFailed(e.message);
+    return;
+  }
+  renderRecList();
+}
+
+function renderCards(rec) {
+  const box = $('#topPicks');
+  const name = userName();
   cards = [];
-  recTracks = rec.tracks;
   const top = rec.artists;
   const mood = currentMood();
   const html = [
@@ -112,7 +133,7 @@ export async function renderHomePicks() {
       body: STAR,
       onclick: () => {
         toast(`${name}의 스테이션을 재생할게요`);
-        playUris(rec.tracks.map((t) => t.uri));
+        guard(async () => playUris((await recommendations()).tracks.map((t) => t.uri)));
       },
     }),
     card({
@@ -168,7 +189,6 @@ export async function renderHomePicks() {
   }
   box.innerHTML = html.join('');
   box.querySelectorAll('.pcard.hdr').forEach((c) => glowWatch?.observe(c));
-  renderRecList();
 
   // The newest release needs a few more requests; add it when ready (2nd from the end).
   newestRelease(top)

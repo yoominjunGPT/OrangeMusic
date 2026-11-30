@@ -1,6 +1,6 @@
 import { addToQueue, saveTrack } from './player.js';
 import { api, toast } from './spotify/auth.js';
-import { IC, SCR, backLib, openLib, quickSearch, renderCats } from './ui/controls.js';
+import { IC, SCR, backLib, openLib, quickSearch } from './ui/controls.js';
 import { albumRow, art, artistNames, esc, shelf, song, tile } from './ui/render.js';
 import { $, $$ } from './utils/dom.js';
 import { state } from './state.js';
@@ -21,105 +21,101 @@ export function renderNewMusic() {
     '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
 }
 
-export async function loadHome() {
+/**
+ * 홈 / 새로운 음악 sections. Each section loads and appears on its own, in parallel;
+ * `onFirst` is called as soon as the first one (최근 재생) is on screen.
+ * Spotify removed /browse/featured-playlists for apps like this one, so playlists come
+ * from search and your own playlists.
+ */
+export async function loadHome(onFirst = () => {}) {
   const S = (p) =>
-      p.then(
-        (v) => v || {},
-        (e) => ({
-          __err: e.message,
-        }),
+    p.then(
+      (v) => v || {},
+      (e) => ({
+        __err: e.message,
+      }),
+    );
+  const recent = (async () => {
+    const rr = await S(api('/me/player/recently-played?limit=50'));
+    if (rr.__err) toast('최근 재생을 불러오지 못했어요: ' + rr.__err);
+    // 최근 재생 (앨범 중복 제거, 비면 저장한 곡의 앨범)
+    state.recent = (rr.items || []).map((x) => x.track).filter((x) => x?.album);
+    let seen = {},
+      ra = state.recent
+        .map((x) => x.album)
+        .filter((a) => a && a.id && !seen[a.id] && (seen[a.id] = 1))
+        .slice(0, 10);
+    if (!ra.length) {
+      const sv = await S(api('/me/tracks?limit=50'));
+      seen = {};
+      ra = (sv.items || [])
+        .map((x) => x.track?.album)
+        .filter((a) => a && a.id && !seen[a.id] && (seen[a.id] = 1))
+        .slice(0, 10);
+    }
+    $('#recentShelf').innerHTML = ra.length
+      ? ra.map((x) => shelf(x, 'album')).join('')
+      : '<div class="empty">최근 재생한 음악이 없어요.</div>';
+  })().finally(onFirst);
+
+  // 요즘 자주 듣는 곡 (same request as the recommendations, so it is shared)
+  const top = (async () => {
+    const tr = await S(api('/me/top/tracks?time_range=short_term&limit=30'));
+    const tt = (tr.items || []).filter((x) => x && x.id).slice(0, 10);
+    $('#newTop').innerHTML = tt.map(song).join('');
+    $('#secTop').hidden = !tt.length;
+  })();
+
+  // 추천 플레이리스트: two searches at once, then my playlists if still short
+  const playlists = (async () => {
+    const rs = await Promise.all(
+      ['K-pop', 'Top Hits'].map((q) =>
+        S(api('/search?type=playlist&limit=10&q=' + encodeURIComponent(q))),
       ),
-    bad = (v) => !v || v.__err;
-  const [rr, pr, tr] = await Promise.all([
-    S(api('/me/player/recently-played?limit=50')),
-    S(api('/browse/featured-playlists?limit=12&market=KR')),
-    S(api('/me/top/tracks?limit=10&time_range=short_term')),
-  ]);
-  if (rr.__err) toast('최근 재생을 불러오지 못했어요: ' + rr.__err);
-  // 최근 재생 (앨범 중복 제거, 비면 저장한 곡의 앨범)
-  state.recent = (rr.items || []).map((x) => x.track).filter((x) => x?.album);
-  let seen = {},
-    ra = state.recent
-      .map((x) => x.album)
-      .filter((a) => a && a.id && !seen[a.id] && (seen[a.id] = 1))
-      .slice(0, 10);
-  if (!ra.length) {
-    const sv = await S(api('/me/tracks?limit=50'));
-    seen = {};
-    ra = (sv.items || [])
-      .map((x) => x.track?.album)
-      .filter((a) => a && a.id && !seen[a.id] && (seen[a.id] = 1))
-      .slice(0, 10);
-  }
-  $('#recentShelf').innerHTML = ra.length
-    ? ra.map((x) => shelf(x, 'album')).join('')
-    : '<div class="empty">최근 재생한 음악이 없어요.</div>';
-  // 새 앨범: 내가 많이 듣거나 팔로우한 아티스트의 새 앨범·싱글 (최신순)
-  const ns = await myNewReleases(24).catch(() => []);
-  $('#newShelf').innerHTML =
-    ns
-      .slice(0, 12)
-      .map((x) => shelf(x, 'album'))
-      .join('') || '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
-  newAlbums = ns;
-  renderNewMusic();
-  // The big cards at the top of 홈 are built by pages/home-picks.js (recommendations).
-  // 추천 플레이리스트 (featured 종료 시 검색으로 대체)
-  let ps = bad(pr) ? [] : pr.playlists?.items || [],
-    perr = '';
-  if (!ps.length) {
-    const rs = [];
-    for (const q of ['Top Hits', 'K-pop', '발라드', 'Chill'])
-      rs.push(await S(api('/search?type=playlist&limit=10&q=' + encodeURIComponent(q))));
-    rs.forEach((r) => {
-      if (r.__err) perr = r.__err;
-    });
-    seen = {};
-    ps = rs
+    );
+    let perr = rs.find((r) => r.__err)?.__err || '';
+    const seen = {};
+    let ps = rs
       .flatMap((r) => r.playlists?.items || [])
       .filter((x) => x && x.id && !seen[x.id] && (seen[x.id] = 1))
       .slice(0, 12);
-  }
-  if (ps.length < 6) {
-    const mp = await S(api('/me/playlists?limit=20'));
-    if (mp.__err) perr = perr || mp.__err;
-    seen = {};
-    ps.forEach((x) => (seen[x.id] = 1));
-    ps = ps
-      .concat((mp.items || []).filter((x) => x && x.id && !seen[x.id] && (seen[x.id] = 1)))
-      .slice(0, 12);
-  }
-  ps = ps.filter((x) => x && x.id);
-  $('#featuredShelf').innerHTML =
-    ps.map((x) => shelf(x, 'playlist')).join('') ||
-    '<div class="empty">추천 플레이리스트를 불러올 수 없어요.' +
+    if (ps.length < 6) {
+      const mp = await S(api('/me/playlists?limit=50'));
+      if (mp.__err) perr = perr || mp.__err;
+      ps = ps
+        .concat((mp.items || []).filter((x) => x && x.id && !seen[x.id] && (seen[x.id] = 1)))
+        .slice(0, 12);
+    }
+    const none =
+      '<div class="empty">추천 플레이리스트를 불러올 수 없어요.' +
       (perr ? '<br><small>' + esc(perr) + '</small>' : '') +
       '</div>';
-  $('#newPlaylists').innerHTML =
-    ps.map((x) => tile(x, 'playlist')).join('') ||
-    '<div class="empty">추천 플레이리스트를 불러올 수 없어요.' +
-      (perr ? '<br><small>' + esc(perr) + '</small>' : '') +
-      '</div>';
-  // 요즘 자주 듣는 곡
-  const tt = (tr.items || []).filter((x) => x && x.id);
-  $('#newTop').innerHTML = tt.map(song).join('');
-  $('#secTop').hidden = !tt.length;
+    $('#featuredShelf').innerHTML = ps.map((x) => shelf(x, 'playlist')).join('') || none;
+    $('#newPlaylists').innerHTML = ps.map((x) => tile(x, 'playlist')).join('') || none;
+  })();
+
+  // 새 앨범: 내가 많이 듣거나 팔로우한 아티스트의 새 앨범·싱글 (최신순)
+  const releases = (async () => {
+    const ns = await myNewReleases(24).catch(() => []);
+    $('#newShelf').innerHTML =
+      ns
+        .slice(0, 12)
+        .map((x) => shelf(x, 'album'))
+        .join('') || '<div class="empty">내 아티스트의 새 앨범을 찾지 못했어요.</div>';
+    newAlbums = ns;
+    renderNewMusic();
+  })();
+
+  const parts = await Promise.allSettled([recent, top, playlists, releases]);
+  const failed = parts.find((p) => p.status === 'rejected');
+  if (failed) throw failed.reason;
 }
 
-export async function loadCategories() {
-  try {
-    let r = await api('/browse/categories?limit=30&country=KR');
-    let it = r.categories?.items || [];
-    if (it.length) {
-      state.cats = it.map((x) => ({
-        name: x.name,
-        id: x.id,
-        icon: x.icons?.[0]?.url || '',
-      }));
-      renderCats();
-    }
-  } catch (e) {}
-}
+/**
+ * Spotify removed /browse/categories for development-mode apps, so the built-in genre list
+ * (state.cats) is used. Kept as a function so a future (extended quota) app can ask again.
+ */
+export async function loadCategories() {}
 
 // Spotify stopped giving category playlists to apps in development mode (404/403).
 // Once that is seen, categories open as a search right away.

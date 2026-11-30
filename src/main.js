@@ -100,9 +100,9 @@ gestures.setup();
 setInterval(() => {
   if (!document.hidden) friends.refreshFriendsHome();
 }, 60_000);
+window.addEventListener('om:login', () => homePicks.renderHomePicks());
 window.addEventListener('om:ready', () => {
   friends.refreshFriendsHome();
-  homePicks.renderHomePicks();
   startWebPlayback();
 });
 
